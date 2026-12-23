@@ -164,6 +164,6 @@ El bundle `ev_script` de Luminescent usa cinco opcodes que no existen en el enum
 
 ## 10. Otros parches de Luminescent portados
 
-- **TMs infinitas y Everlasting Candy**: `patch/hook_items.c` engancha `ItemWork::SubItem` (`0x12b670c`, trampolín `tramp_subitem`). Si el objeto es `Everlasting Candy` (ID 1293) o `ItemWork::IsWazaMachine(itemno)` (`0x12b75e4`) devuelve `0` sin restar unidades; en cualquier otro caso llama al original. No se portó el aviso de UI de TM de un solo uso (texto cosmético).
+- **TMs infinitas y Everlasting Candy**: `patch/hook_items.c` engancha `ItemWork::SubItem` (`0x12b670c`, trampolín `tramp_subitem`). Si el objeto es `Everlasting Candy` (ID 1825 en la ItemTable de Luminescent 2.2F/Latam) o `ItemWork::IsWazaMachine(itemno)` (`0x12b75e4`) devuelve `0` sin restar unidades; en cualquier otro caso llama al original. No se portó el aviso de UI de TM de un solo uso (texto cosmético).
 - **Captura sin penalización por nivel**: `Dpr.Battle.Logic.MainModule::NeedReduleHighLevelCaptureRate` (`0x17af9d8`) se sustituye por `mov w0, wzr; ret` en `patch_final.py` (parche de 8 bytes). Equivale al `Catch Rate Fix` de Luminescent.
 - El APK `bpdpkg1.1_evcmd.apk` instalado en el teléfono (actualización `17:44`, misma firma debug) incluye ambos cambios además de los comandos del apartado 9.
