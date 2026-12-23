@@ -9,7 +9,7 @@
 
 ## 2. Instalar el APK final
 
-El APK final está en GitHub Releases (`bpdpkg1.1_final_bt.apk`) o en `release/` si clonas el repo.
+El APK final está adjunto en GitHub Releases (`bpdpkg1.1_final_bt.apk`).
 
 ```bash
 adb install -r bpdpkg1.1_final_bt.apk

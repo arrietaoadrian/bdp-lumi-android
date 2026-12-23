@@ -33,7 +33,7 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 | `docs/INSTALACION.md` | Instalación paso a paso, actualización y copia de seguridad de la partida. |
 | `docs/VIBRACION_Y_LUZ.md` | Cuándo actúa la barra de luz y cuándo vibra, con intensidades y colores. |
 | `docs/PROCESO_TECNICO.md` | Detalle técnico de todos los parches, compilación y solución de problemas. |
-| `release/` | APK final (`bpdpkg1.1_final_bt.apk`) — también adjunto en GitHub Releases. |
+| **GitHub Releases** | APK final (`bpdpkg1.1_final_bt.apk`, 379 MB) adjunto en la release `v1.0`. |
 
 ---
 
