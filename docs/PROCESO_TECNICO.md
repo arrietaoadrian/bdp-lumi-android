@@ -144,3 +144,20 @@ adb shell pm grant com.bpdpkg android.permission.BLUETOOTH_CONNECT
   - Bundle resultante: `patch/data/gamesettings` (md5 `41ef9d2f6232ef5e3a271347d8e11a0a`).
 - `patch/tools/apply_data.sh`, `docs/INSTALACION.md` y `README.md` actualizados para copiar también `ev_script` y `gamesettings`.
 - Diagnóstico adicional: en `/sdcard/Android/data/com.bpdpkg/files/` quedaron carpetas duplicadas de `Battle`, `Dpr`, `DigFossil`, `Effects` y `UnderGround` creadas por copias antiguas fuera de `AssetAssistant/`; son residuos, no los usa el juego.
+
+## 9. Comandos `ev_script` de Luminescent portados al hook nativo
+
+El bundle `ev_script` de Luminescent usa cinco opcodes que no existen en el enum `EvCmdID` del `libil2cpp.so` Android (`CMD_NAME_END = 1235`). En Android, `RunEvCmd` los manda al caso por defecto y devuelve `true` sin hacer nada. Se añadió `patch/hook_evcmd.c` enganchado al inicio de `Dpr.EvScript.EvDataManager::RunEvCmd` (`0xeb7d74`, trampolín `tramp_cmd`):
+
+| Opcode | Comando | Uso en Luminescent | Implementación |
+|---|---|---|---|
+| 1237 | `_TEMOTI_BOX_FORMNO` | `c10r0101` → `ev_c10r0101_reset_man_select_pokemon` | `GetPokemonParam` + `GetPokemonFormNo` → escribe el resultado en la variable de trabajo indicada |
+| 1239 | `_RELEASE_BOX_POKE` | 34 scripts `ev_c10r0101_reset_man_*` (Reseteador de estáticos de la Liga) | `BoxPokemonWork.ClearPokemon(tray, pos)` o `PokeParty.RemoveMember(pos)` si `tray <= -1` |
+| 1240 | `_TOGGLE_COLLISION_BOX` | 36 usos en `c04gym0102` (gimnasio de Eterna: `Wall1..4`, `SprinklerWall1/2`) | `GameObject.Find(nombre)` → `GetComponent(Type BoxCollider)` → `Collider.set_enabled(valor != 0)` |
+| 1241 | `_INSTALL_CHECK` | `common_scr` → `ev_heal_p01` (enfermera) | `PlayerWork.SetInt(var, 69)` (además se mantiene el parche de comparaciones en `ev_script`) |
+| 1248 | `_CHANGE_FORMNO` | `t07pc0102` → `ev_t07pc0102_nurse_mewtwo_change` | `CoreParam.ChangeFormNo(param, forma, null)` + `ZukanWork.SetPoke(param, 3)` |
+
+- La instancia nativa de `EvDataManager` se lee con los offsets verificados en el binario: `_evData` en `+0x468`, `_evArg` en `+0x480`; `Il2CppArray` tiene `max_length` en `+0x18` y los `Aregment` empiezan en `+0x20` (`argType` +0, `data` +4); `EvScriptData.EvData` está en `+0x10`.
+- Direcciones de métodos usadas con `--defsym`: `RunEvCmd=0xeb7d74`, `EvData.GetString=0x1149e48`, `GetPokemonParam=0xebf320`, `GetPokemonFormNo=0xebf3ec`, `PlayerWork.GetInt=0x1569ef8`, `SetInt=0x1574a20`, `get_playerParty=0x1569c60`, `RemoveMember=0x181bb90`, `BoxPokemonWork.ClearPokemon(int,int)=0x14c0ae0`, `CoreParam.IsNull=0x1814d6c`, `IsEgg=0x1811bdc`, `ChangeFormNo=0x1812ac4`, `ZukanWork.SetPoke(PokemonParam,g)=0x10150e4`, `GameObject.Find=0x1e853a0`, `GameObject.GetComponent(Type)=0x1e7cae4`, `Collider.set_enabled=0x233edcc`.
+- El código nuevo va en el hueco libre `.text3` (`0x1561d14`, 4085 bytes) y el trampolín `tramp_cmd` en `.text`; `patch/patch_final.py` copia `.text3` y aplica el salto en `0xeb7d74`.
+- Compilación: `bash patch/tools/build_hook.sh` desde el directorio con el `libil2cpp.so` original; empaquetado y firma igual que en el apartado 5. APK generado en esta ronda: `/sdcard/Download/POKEMON_MOBILE_BDP_PKG/bpdpkg1.1_evcmd.apk` (misma firma debug).

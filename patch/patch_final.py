@@ -32,14 +32,14 @@ def enc_b(pc,target):
     return 0x14000000|(delta&0x03ffffff)
 def branch16(pc,target): return struct.pack('<III',enc_adrp(16,pc,target),enc_add(16,16,target&0xfff),enc_br(16))
 d=bytearray(open(SRC,'rb').read()); sh=syms(HELF)
-for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.rodata',0x14ae250,0x14af245-0x14ae250)]:
+for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.text3',0x1561d14,0x1562d09-0x1561d14),('.rodata',0x14ae250,0x14af245-0x14ae250)]:
     data=read_sec(HELF,sname); assert len(data)<=maxsize,(sname,len(data),maxsize)
     print('copy',sname,len(data),hex(vaddr)); d[vaddr:vaddr+len(data)]=data
-tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24)]
+tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74)]
 for name,orig in tramps:
     tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
     print('tramp',name,hex(tr),'orig',hex(orig))
-patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui')]
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd')]
 for orig,name in patches:
     target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']

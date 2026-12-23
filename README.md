@@ -21,6 +21,7 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 | Ruta | Descripción |
 |---|---|
 | `patch/hook_final.c` | Hook C que se inyecta en `libil2cpp.so`: vibración HID, light bar, detección de daño en combate y rumble de Rewired. |
+| `patch/hook_evcmd.c` | Hook C para `EvDataManager::RunEvCmd`: implementa los comandos `ev_script` propios de Luminescent que el `libil2cpp.so` Android no trae (opcodes 1237, 1239, 1240, 1241 y 1248). |
 | `patch/hook_final.ld` | Script de enlazado con las direcciones fijas del hook dentro de `libil2cpp.so`. |
 | `patch/patch_final.py` | Aplica `hook_final.elf` sobre `libil2cpp.so` → `libil2cpp_final.so`. |
 | `patch/ds4src/com/bpdpkg/Ds4Hid.java` | Helper Java embebido en `classes2.dex`: abre el perfil HID Host y construye/envía los reportes DS4 (motores + LED). |
@@ -94,6 +95,7 @@ Los bundles UI fusionados llevan **target platform 13 (Android)** en el Serializ
 - Mallas Mesh con 4 bytes extra corregidas (`fix_meshes.py`).
 - Bundles UI oscuros de Luminescent/Latam con iconos DS5 fusionados.
 - Pokébolas de la maleta corregidas (`ob1001_00/01`).
+- Comandos `ev_script` de Luminescent portados al port Android (reseteador de Pokémon estáticos en la Liga, colisionadores del gimnasio de Ciudad Eterna, cambio de forma de Mewtwo, comprobación de instalación).
 
 ---
 

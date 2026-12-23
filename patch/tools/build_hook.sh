@@ -1,0 +1,32 @@
+#!/system/bin/sh
+# Compila el hook nativo (DS4 + comandos ev_script Luminescent) y genera libil2cpp_final.so.
+# Uso: bash patch/tools/build_hook.sh   (desde la raiz del repo; necesita libil2cpp.so original en el cwd)
+set -e
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PATCH="$ROOT/patch"
+CC=aarch64-linux-android-clang
+LD=ld.lld
+
+$CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_final.c" -o hook_final.o
+$CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_evcmd.c" -o hook_evcmd.o
+
+$LD -T "$PATCH/hook_final.ld" \
+  --defsym=clock_gettime=0xbdb9a0 --defsym=dlopen=0xbdba70 \
+  --defsym=dlsym=0xbdd230 --defsym=__android_log_print=0xbdcbb0 \
+  --defsym=evc_get_pokemon_param=0xebf320 --defsym=evc_get_pokemon_formno=0xebf3ec \
+  --defsym=evc_playerwork_getint=0x1569ef8 --defsym=evc_playerwork_setint=0x1574a20 \
+  --defsym=evc_playerwork_getparty=0x1569c60 --defsym=evc_partymember_remove=0x181bb90 \
+  --defsym=evc_box_clearpokemon=0x14c0ae0 --defsym=evc_coreparam_isnull=0x1814d6c \
+  --defsym=evc_coreparam_isegg=0x1811bdc --defsym=evc_coreparam_changeform=0x1812ac4 \
+  --defsym=evc_zukan_setpoke=0x10150e4 --defsym=evc_gameobject_find=0x1e853a0 \
+  --defsym=evc_gameobject_getcomponent=0x1e7cae4 --defsym=evc_collider_setenabled=0x233edcc \
+  --defsym=evc_evdata_getstring=0x1149e48 --defsym=il2cpp_domain_get=0xceaa34 \
+  --defsym=il2cpp_domain_get_assemblies=0xceaa40 --defsym=il2cpp_assembly_get_image=0xcea414 \
+  --defsym=il2cpp_class_from_name=0xcea440 --defsym=il2cpp_class_get_type=0xcea4a8 \
+  --defsym=il2cpp_type_get_object=0xceae48 \
+  -o hook_final.elf hook_final.o hook_evcmd.o
+
+python3 "$PATCH/patch_final.py"
+echo "Listo: libil2cpp_final.so y hook_final.elf"
