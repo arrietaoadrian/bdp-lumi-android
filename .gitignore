@@ -1,0 +1,14 @@
+# APK final: se adjunta en GitHub Releases, no en el historial de git
+release/*.apk
+release/*.idsig
+
+# Artefactos de compilación
+*.o
+*.class
+__pycache__/
+*.pyc
+
+# Logs y capturas
+*.log
+*.png
+*.jpg

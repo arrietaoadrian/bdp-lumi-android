@@ -1,0 +1,25 @@
+ENTRY(hook_sendvalue)
+SECTIONS {
+  .text2 0x12c28bc : { *(.cave2) }
+  .rodata 0x14ae250 : { *(.rodata*) }
+  .text 0x2339a34 : {
+    *(.text.hook_tick)
+    *(.text.tick)
+    *(.text.hook_sample)
+    *(.text.hook_init)
+    *(.text.hook_sendvalue)
+    *(.text.get_env)
+    *(.text.cancel_vib)
+    *(.text.set_vib)
+    *(.text.set_light)
+    *(.text.make_req)
+    *(.text*)
+    tramp_sv = .; . = . + 16;
+    tramp_sample = .; . = . + 16;
+    tramp_init = .; . = . + 16;
+    tramp_apply = .; . = . + 16;
+    tramp_ui = .; . = . + 16;
+  }
+  .bss 0x344da10 (NOLOAD) : { *(.bss*) *(COMMON) }
+  /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
+}

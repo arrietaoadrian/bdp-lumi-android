@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+import struct, subprocess
+SRC='libil2cpp.so'; DST='libil2cpp_final.so'; HELF='hook_final.elf'
+def elf_sections(path):
+    d=open(path,'rb').read()
+    shoff=struct.unpack_from('<Q',d,0x28)[0]; shentsize=struct.unpack_from('<H',d,0x3a)[0]; shnum=struct.unpack_from('<H',d,0x3c)[0]; shstrndx=struct.unpack_from('<H',d,0x3e)[0]
+    secs=[]
+    for i in range(shnum):
+        o=shoff+i*shentsize
+        name,typ,flags,addr,off,size,link,info,align,entsize=struct.unpack_from('<IIQQQQIIQQ',d,o)
+        secs.append(dict(i=i,nameoff=name,typ=typ,flags=flags,addr=addr,off=off,size=size,align=align,hdr_off=o))
+    shstr=secs[shstrndx]; strtab=d[shstr['off']:shstr['off']+shstr['size']]
+    for s in secs:
+        e=strtab.find(b'\0',s['nameoff']); s['name']=strtab[s['nameoff']:e].decode('latin1')
+    return d,secs
+def read_sec(path,name):
+    d,secs=elf_sections(path); s=[x for x in secs if x['name']==name][0]
+    return d[s['off']:s['off']+s['size']]
+def syms(path):
+    out=subprocess.check_output(['llvm-nm','-n',path]).decode(); res={}
+    for line in out.splitlines():
+        p=line.split()
+        if len(p)==3: res[p[2]]=int(p[0],16)
+    return res
+def enc_adrp(rd,pc,target):
+    delta=((target&~0xfff)-(pc&~0xfff))>>12
+    return 0x90000000|((delta&3)<<29)|(((delta>>2)&0x7ffff)<<5)|rd
+def enc_add(rd,rn,imm12): return 0x91000000|((imm12&0xfff)<<10)|(rn<<5)|rd
+def enc_br(rn): return 0xd61f0000|(rn<<5)
+def enc_b(pc,target):
+    delta=(target-pc)>>2; assert -(1<<25)<=delta<(1<<25)
+    return 0x14000000|(delta&0x03ffffff)
+def branch16(pc,target): return struct.pack('<III',enc_adrp(16,pc,target),enc_add(16,16,target&0xfff),enc_br(16))
+d=bytearray(open(SRC,'rb').read()); sh=syms(HELF)
+for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.rodata',0x14ae250,0x14af245-0x14ae250)]:
+    data=read_sec(HELF,sname); assert len(data)<=maxsize,(sname,len(data),maxsize)
+    print('copy',sname,len(data),hex(vaddr)); d[vaddr:vaddr+len(data)]=data
+tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24)]
+for name,orig in tramps:
+    tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
+    print('tramp',name,hex(tr),'orig',hex(orig))
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui')]
+for orig,name in patches:
+    target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
+bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
+phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
+for i in range(phnum):
+    o=phoff+i*phentsize; p_type,p_flags=struct.unpack_from('<II',d,o); p_offset,p_vaddr,p_paddr,p_filesz,p_memsz,p_align=struct.unpack_from('<QQQQQQ',d,o+8)
+    if p_type==1 and (p_flags&2):
+        end=p_vaddr+p_memsz; assert bss_start>=end-0x10
+        newmemsz=p_memsz+((bss_start+bss_size)-end)+0x1000
+        struct.pack_into('<Q',d,o+40,newmemsz); print('RW memsz',hex(p_memsz),'->',hex(newmemsz))
+shoff=struct.unpack_from('<Q',d,0x28)[0]; shentsize=struct.unpack_from('<H',d,0x3a)[0]; shnum=struct.unpack_from('<H',d,0x3c)[0]; shstrndx=struct.unpack_from('<H',d,0x3e)[0]
+shstr_off=struct.unpack_from('<Q',d,shoff+shstrndx*shentsize+0x18)[0]
+for i in range(shnum):
+    o=shoff+i*shentsize; nameoff=struct.unpack_from('<I',d,o)[0]; addr,off,size=struct.unpack_from('<QQQ',d,o+0x10)
+    e=d.find(b'\0',shstr_off+nameoff); nm=d[shstr_off+nameoff:e].decode('latin1')
+    if nm=='.bss':
+        assert addr+size==bss_start; struct.pack_into('<Q',d,o+0x20,size+bss_size); print('.bss size',hex(size),'->',hex(size+bss_size))
+open(DST,'wb').write(d); print('written',DST,len(d))

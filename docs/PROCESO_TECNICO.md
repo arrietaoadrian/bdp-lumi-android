@@ -1,0 +1,134 @@
+# Proceso técnico (resumen de todo lo realizado)
+
+## Base
+
+- **APK original**: `bpdpkg1.1.apk` (port Unity de Pokémon Brilliant Diamond, `com.bpdpkg/com.unity3d.player.UnityPlayerActivity`, arm64-v8a, `targetSdk 29`). Se conserva intacto; nunca se modifica el original.
+- **Mods**: Luminescent Platinum 2.2F BD + traducción Latam 2.2F-49-rev3 + DS5 Replacements.
+- Datos activos del juego en el teléfono: `/sdcard/Android/data/com.bpdpkg/files/`.
+
+## 1. Carga de assets (UnityFS / IL2CPP)
+
+Problemas encontrados y solución:
+
+1. **Bundles UnityFS de Luminescent** recomprimidos a **LZ4 tipo 3** (`recompress_unityfs.py`).
+2. **38 mallas Mesh con 4 bytes extra**: se corrigieron reduciendo `byte_size` en 4 (`fix_meshes.py`).
+3. **Shaders del mod en plataforma Switch (19)** fallaban en Android: se generó el bundle híbrido `merged_shaders` con shaders base Android (plataforma 18) conservando pathIDs base y del mod (`make_merged_shaders.py`).
+4. **`FileNotFound` de bundles nuevos al salir de casa**: se reemplazó el manifiesto de assets por el de Luminescent adaptado, `BpdPkg_mod.bin` → `AssetAssistant/BpdPkg.bin` (10 919 912 bytes).
+5. **251 bundles base restaurados** (incluye `ob1001_00/01`, necesario para las Pokébolas de la maleta) + bundles base parcheados con entradas extra para pathIDs del mod/shaders (`add_obj_entries.py`, `patched_*`).
+6. **Bundles UI de Luminescent/Latam restaurados** y fusionados con los iconos DS5 (`merge_icons.py`, `fix_ui_sprites.py`): `sharedui`, `uiresidentwindow`, `tips`, `pokemon`, `zukan`. El SerializedFile de Switch se parchea a **target platform 13 (Android)**; sin eso fallan con "build target 38".
+7. **Tema oscuro + iconos PS5** verificados en el menú X y demás menús; **Pokébolas de la maleta** sin fallo rosa.
+
+## 2. APK (`bpdpkg1.1_final_bt.apk`)
+
+Cambios respecto al original (ver `repack_bt.py`):
+
+- `AndroidManifest.xml` → `patch/AndroidManifest_bt.xml`: añade `BLUETOOTH`, `BLUETOOTH_ADMIN`, `BLUETOOTH_CONNECT` a los permisos existentes (`VIBRATE`, `LIGHTS`, `INTERNET`, `WRITE_EXTERNAL_STORAGE`).
+- `lib/arm64-v8a/libil2cpp.so` → `libil2cpp_final.so` (original + hook).
+- **Nuevo** `classes2.dex` con `com.bpdpkg.Ds4Hid`.
+- **Nuevo** `lib/arm64-v8a/libbpdpkgds4.so` (JNI `nativeSendData`).
+- Vídeos de apertura: intro en español para `sp` y `en`, el resto reducidos a un stub de 1 693 bytes, `movie_dia_op_loop.webm` reemplazado (Latam). Salen de `patch/data/overlay_movies/`.
+- Firma: debug keystore (`~/.android/debug.keystore`, alias `androiddebugkey`, pass `android`), SHA-256 `8e5cc639ddda24fc494e35d5992c5a5ba042b34de2407feb5ee9c66425b3651a`.
+
+## 3. Hook nativo (`hook_final.c`)
+
+Se enlaza en direcciones fijas de `libil2cpp.so` (`hook_final.ld`):
+
+```
+.text2  0x12c28bc
+.rodata 0x14ae250
+.text   0x2339a34
+.bss    0x344da10 (NOLOAD)
+```
+
+Símbolos importados resueltos con `--defsym` desde `libil2cpp.so`:
+
+```
+clock_gettime=0xbdb9a0
+dlopen=0xbdba70
+dlsym=0xbdd230
+__android_log_print=0xbdcbb0
+```
+
+Funciones enganchadas (parches de 5 instrucciones a `tramp_*`):
+
+| Hook | Dirección original | Función |
+|---|---|---|
+| `hook_sendvalue` | `0x13a4f78` | Rumble de Rewired (`VibVal`: `ampLow`, `ampHigh`) → motores DS4 |
+| `hook_sample` | `0x18ec934` | Tick periódico (refresco/limpieza) |
+| `hook_init` | `0x18eb584` | Tick + inicialización |
+| `hook_apply` | `0x14b82e4` | `BattleViewUISystem.Apply`: lee PS (`self+0xD8` cur, `+0xDC` max, `+0xE1` `_pokeID`, `+0xE2` flag jugador) → color de luz y detección de daño |
+| `hook_ui` | `0x16b8e24` | Marca combate activo |
+
+- Vibración y LED se delegan vía JNI a `com.bpdpkg.Ds4Hid` (cargado con el ClassLoader de la aplicación).
+- El light bar estándar usa `InputDevice.getLightsManager()` + `LightsSession.requestLights()`, con la lógica de `setup_dev()`/`set_light()`.
+- La vibración **no** usa `Vibrator` (la API estándar no mueve físicamente a este mando): usa el reporte HID 0x11 con CRC-32 a través de `BluetoothHidHost.sendData` cada ~32 ms.
+
+## 4. Helper HID (`Ds4Hid.java` + `ds4send.c`)
+
+- `BluetoothManager.getAdapter()` → busca en `getBondedDevices()` la MAC `85:54:32:34:42:AA` (o nombre Sony/DualShock/Wireless Controller/DualSense); si no, `getRemoteDevice(MAC)`.
+- `adapter.getProfileProxy(ctx, listener, 4 /*HID_HOST*/)` con `CountDownLatch` (4 s).
+- Construye reporte de 78 bytes, motores en bytes 6/7, LED en 8..10, CRC-32 IEEE sobre `[0xA2]+rep[0..73]` en 74..77.
+- Envía hex en minúsculas por `nativeSendData` (JNI `GetMethodID("sendData", "(Landroid/bluetooth/BluetoothDevice;Ljava/lang/String;)Z")`), con respaldo por reflexión.
+- Hilo demonio `bdpDs4Hid`: reintenta init cada 2 s, envía mientras haya vibración (≤ 32 ms), manda `0/0` al parar, cambia LED con `sLedDirty`, y hace un pulso de confirmación al conectar (110 en motor grande, 260 ms).
+- Logs: tag `BDPDs4`.
+
+## 5. Compilación
+
+Herramientas usadas en Termux: `aarch64-linux-android-clang` (clang 21), `ld.lld`, OpenJDK (`javac`, `java`), `d8`, `apksigner`, `android.jar` de la plataforma 34.
+
+### Hook nativo
+
+```bash
+aarch64-linux-android-clang -Oz -fPIC -ffreestanding -fno-stack-protector \
+  -fno-asynchronous-unwind-tables -I/data/data/com.termux/files/usr/include \
+  -c patch/hook_final.c -o hook_final.o
+
+ld.lld -T patch/hook_final.ld \
+  --defsym=clock_gettime=0xbdb9a0 --defsym=dlopen=0xbdba70 \
+  --defsym=dlsym=0xbdd230 --defsym=__android_log_print=0xbdcbb0 \
+  -o hook_final.elf hook_final.o
+
+# Requiere libil2cpp.so original en el directorio de trabajo
+python3 patch/patch_final.py     # genera libil2cpp_final.so
+```
+
+### Helper Java + JNI
+
+```bash
+JAR=$ANDROID_HOME/platforms/android-34/android.jar
+mkdir -p classes dex
+javac --release 11 -Xlint:-options -classpath "$JAR" -d classes \
+  patch/ds4src/com/bpdpkg/Ds4Hid.java
+d8 --lib "$JAR" --min-api 29 --output dex $(find classes -name '*.class')
+cp dex/classes.dex classes2.dex
+
+aarch64-linux-android-clang -shared -fPIC -O2 -Wl,-z,max-page-size=16384 \
+  -o libbpdpkgds4.so patch/ds4jni/ds4send.c -llog
+```
+
+### Empaquetado y firma
+
+`repack_bt.py` espera en el directorio de trabajo: el APK original (`/sdcard/Download/POKEMON_MOBILE_BDP_PKG/bpdpkg1.1.apk`), `AndroidManifest_bt.xml`, `libil2cpp_final.so`, `classes2.dex`, `libbpdpkgds4.so` y `overlay_movies/` (con la estructura `assets/Movie/dia/Opening/...`).
+
+```bash
+python3 patch/repack_bt.py bdp_unsigned_bt.apk
+apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android \
+  --key-pass pass:android --ks-key-alias androiddebugkey \
+  --out bpdpkg1.1_final_bt.apk bdp_unsigned_bt.apk
+adb install -r bpdpkg1.1_final_bt.apk
+adb shell pm grant com.bpdpkg android.permission.BLUETOOTH_CONNECT
+```
+
+## 6. Verificación
+
+- `logcat -s BDPHook BDPDs4`: detección de daño (`hit p=0/1 ...`), HID listo/ok y cambios de LED.
+- `dumpsys input`: el mando aparece como `Wireless Controller` (Sony `054C:09CC`, MAC `85:54:32:34:42:AA`) con `Events 9/10/11`.
+- `PadTest` (app de diagnóstico usada durante el desarrollo, ya desinstalada) confirmó `vibratorIds=[0,1]`, luces RGB y que `Vibrator` no produce vibración física; la vía que funciona es HID directo.
+- El icono/menús se verificaron visualmente con capturas (`adb exec-out screencap -p`).
+
+## 7. Limitaciones conocidas
+
+- La vibración HID requiere que el mando esté conectado por Bluetooth al teléfono antes de abrir el juego (si se conecta después, el helper reintenta cada 2 s y al obtener el proxy envía el pulso).
+- Depende de la API oculta `BluetoothHidHost.sendData` (disponible en esta ROM; en otras podría estar restringida).
+- Quedan sin integrar los 59 Effects nuevos y los 6 bundles `pm0087_12_*` del mod (no bloquean el juego).
+- El repositorio no incluye los datos base del juego (~5,9 GB).

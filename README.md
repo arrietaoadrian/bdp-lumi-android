@@ -1,0 +1,100 @@
+# Pokémon Brilliant Diamond Mobile (Android) — Luminescent Platinum + Latam + DS5
+
+Repositorio con las modificaciones, parches y documentación para dejar funcionando en Android el port móvil de **Pokémon Brilliant Diamond** con:
+
+- **Luminescent Platinum 2.2F BD**
+- **Traducción Latam 2.2F-49-rev3**
+- **DS5 Replacements** (iconos/botones de PlayStation 5)
+- **Tema oscuro de Luminescent** en los menús
+- **Vibración real del DualShock 4 por Bluetooth (HID 0x11 + CRC-32)**
+- **Light bar del DS4 según la vida del Pokémon activo**
+- **Pokébolas de la maleta corregidas** (sin fallo rosa)
+
+> Este repositorio contiene **solo parches, código propio y utilidades**. No incluye los datos base del juego ni los APKs originales de terceros; el APK final se distribuye como *release* para copia de seguridad personal y requiere que el usuario tenga su propia copia legal del juego base.
+
+---
+
+## Contenido
+
+| Ruta | Descripción |
+|---|---|
+| `patch/hook_final.c` | Hook C que se inyecta en `libil2cpp.so`: vibración HID, light bar, detección de daño en combate y rumble de Rewired. |
+| `patch/hook_final.ld` | Script de enlazado con las direcciones fijas del hook dentro de `libil2cpp.so`. |
+| `patch/patch_final.py` | Aplica `hook_final.elf` sobre `libil2cpp.so` → `libil2cpp_final.so`. |
+| `patch/ds4src/com/bpdpkg/Ds4Hid.java` | Helper Java embebido en `classes2.dex`: abre el perfil HID Host y construye/envía los reportes DS4 (motores + LED). |
+| `patch/ds4jni/ds4send.c` | Puente JNI para llamar a `BluetoothHidHost.sendData`. |
+| `patch/classes2.dex`, `patch/libbpdpkgds4.so` | Artefactos ya compilados del helper (se pueden regenerar; ver `docs/PROCESO_TECNICO.md`). |
+| `patch/AndroidManifest_bt.xml` | Manifiesto binario final (añade permisos Bluetooth a VIBRATE/LIGHTS/INTERNET/almacenamiento). |
+| `patch/repack_bt.py` | Reempaqueta el APK original con manifiesto, librerías, `classes2.dex` y vídeos de apertura. |
+| `patch/repack_bdp.py`, `patch/patch_manifest_bdp.py`, `patch/patch_libil2cpp.py` | Scripts de las primeras fases del port (empaquetado y manifiesto base). |
+| `patch/fix_meshes.py`, `patch/recompress_unityfs.py`, `patch/make_merged_shaders.py`, `patch/merge_icons.py`, `patch/fix_ui_sprites.py`, `patch/add_obj_entries.py` | Utilidades para reparar mallas, recomprimir bundles UnityFS, fusionar shaders Android/Switch y fusionar iconos DS5 en los bundles UI. |
+| `patch/data/` | Archivos de datos parcheados listos para copiar al teléfono (ver más abajo). |
+| `instructions/DS4Vibe_instrucciones.txt` | Notas técnicas originales de la vibración HID del DS4 en este mando. |
+| `docs/INSTALACION.md` | Instalación paso a paso, actualización y copia de seguridad de la partida. |
+| `docs/VIBRACION_Y_LUZ.md` | Cuándo actúa la barra de luz y cuándo vibra, con intensidades y colores. |
+| `docs/PROCESO_TECNICO.md` | Detalle técnico de todos los parches, compilación y solución de problemas. |
+| `release/` | APK final (`bpdpkg1.1_final_bt.apk`) — también adjunto en GitHub Releases. |
+
+---
+
+## Descarga e instalación rápida
+
+1. Descarga `bpdpkg1.1_final_bt.apk` desde **Releases**.
+2. Instálalo sobre la instalación existente (misma firma debug, SHA-256 `8e5cc639…b3651a`) o instálalo desde cero tras tener los datos base.
+3. Concede el permiso de Bluetooth (Android 12+):
+   ```bash
+   adb shell pm grant com.bpdpkg android.permission.BLUETOOTH_CONNECT
+   ```
+4. Copia los datos parcheados de `patch/data/` a `/sdcard/Android/data/com.bpdpkg/files/` (ver `docs/INSTALACION.md`).
+5. Empareja el mando DS4 por Bluetooth y abre el juego con el mando ya conectado.
+
+---
+
+## Archivos de datos parcheados (`patch/data/`)
+
+| Archivo en el repo | Destino en el teléfono |
+|---|---|
+| `BpdPkg_mod.bin` | `files/AssetAssistant/BpdPkg.bin` |
+| `merged_shaders` | `files/AssetAssistant/Dpr/shaders` |
+| `merged_ui/sharedui` | `files/AssetAssistant/UIs/shareduiassets/sharedui` |
+| `merged_ui/uiresidentwindow` | `files/AssetAssistant/UIs/ui/uiresidentwindow` |
+| `merged_ui/tips` | `files/AssetAssistant/UIs/textures/field/tips` |
+| `merged_ui/pokemon` | `files/AssetAssistant/UIs/textures/pokemon` |
+| `merged_ui/zukan` | `files/AssetAssistant/UIs/textures/zukan` |
+| `overlay_movies/assets/Movie/dia/Opening/*` | ya van integrados dentro del APK final; solo son necesarios si reempaquetas |
+
+Los bundles UI fusionados llevan **target platform 13 (Android)** en el SerializedFile y combinan el aspecto oscuro de Luminescent/Latam con los iconos DS5. `BpdPkg.bin` debe ser siempre `BpdPkg_mod.bin` (10 919 912 bytes).
+
+> Los datos base (~5,9 GB) no se incluyen en el repositorio. El APK/instalador original los extrae en `files/AssetAssistant/`; sobre esa base se aplican los archivos anteriores.
+
+---
+
+## Características implementadas
+
+### Vibración
+- Enviada como **reporte HID Bluetooth 0x11 (78 bytes)** con CRC-32 IEEE (semilla `0xA2`) mediante `BluetoothHidHost.sendData`, refrescado continuamente (~32 ms) mientras dura cada vibración.
+- La API estándar `Vibrator` de Android **no** hace vibrar físicamente a este mando; por eso se usa HID directo, igual que DS4Vibe.
+- Dos motores independientes (byte 6 = rápido/pequeño, byte 7 = lento/grande).
+- Se activa al recibir daño, al infligir daño y con el *rumble* genérico de Rewired; detalle completo en `docs/VIBRACION_Y_LUZ.md`.
+
+### Light bar
+- `LightsManager` + byte de LED del reporte HID.
+- Cian fuera de combate; en combate cambia según el % de PS del Pokémon activo del jugador (verde > 50 %, ámbar 25–50 %, rojo 1–25 %, rojo intenso a 0 PS).
+
+### Mods y correcciones de assets
+- Shaders híbridos (base Android + shaders del mod) para evitar fallos de plataforma 19/Switch.
+- Manifiesto de assets `BpdPkg_mod.bin` adaptado para resolver `FileNotFound` de bundles nuevos.
+- 251 bundles base restaurados y bundles base parcheados con entradas extra para los pathID del mod.
+- Mallas Mesh con 4 bytes extra corregidas (`fix_meshes.py`).
+- Bundles UI oscuros de Luminescent/Latam con iconos DS5 fusionados.
+- Pokébolas de la maleta corregidas (`ob1001_00/01`).
+
+---
+
+## Créditos y avisos
+
+- **Luminescent Platinum**: equipo de Luminescent.
+- **Traducción Latam 2.2F-49-rev3**: autores del parche Latam.
+- **DS5 Replacements**: autores del paquete de iconos.
+- **DS4Vibe**: referencia técnica para la vibración HID del DS4 (`instructions/DS4Vibe_instrucciones.txt`).
+- Los scripts de este repositorio son de uso personal/educativo; no se distribuye contenido del juego base.
