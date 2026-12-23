@@ -161,3 +161,9 @@ El bundle `ev_script` de Luminescent usa cinco opcodes que no existen en el enum
 - Direcciones de métodos usadas con `--defsym`: `RunEvCmd=0xeb7d74`, `EvData.GetString=0x1149e48`, `GetPokemonParam=0xebf320`, `GetPokemonFormNo=0xebf3ec`, `PlayerWork.GetInt=0x1569ef8`, `SetInt=0x1574a20`, `get_playerParty=0x1569c60`, `RemoveMember=0x181bb90`, `BoxPokemonWork.ClearPokemon(int,int)=0x14c0ae0`, `CoreParam.IsNull=0x1814d6c`, `IsEgg=0x1811bdc`, `ChangeFormNo=0x1812ac4`, `ZukanWork.SetPoke(PokemonParam,g)=0x10150e4`, `GameObject.Find=0x1e853a0`, `GameObject.GetComponent(Type)=0x1e7cae4`, `Collider.set_enabled=0x233edcc`.
 - El código nuevo va en el hueco libre `.text3` (`0x1561d14`, 4085 bytes) y el trampolín `tramp_cmd` en `.text`; `patch/patch_final.py` copia `.text3` y aplica el salto en `0xeb7d74`.
 - Compilación: `bash patch/tools/build_hook.sh` desde el directorio con el `libil2cpp.so` original; empaquetado y firma igual que en el apartado 5. APK generado en esta ronda: `/sdcard/Download/POKEMON_MOBILE_BDP_PKG/bpdpkg1.1_evcmd.apk` (misma firma debug).
+
+## 10. Otros parches de Luminescent portados
+
+- **TMs infinitas y Everlasting Candy**: `patch/hook_items.c` engancha `ItemWork::SubItem` (`0x12b670c`, trampolín `tramp_subitem`). Si el objeto es `Everlasting Candy` (ID 1293) o `ItemWork::IsWazaMachine(itemno)` (`0x12b75e4`) devuelve `0` sin restar unidades; en cualquier otro caso llama al original. No se portó el aviso de UI de TM de un solo uso (texto cosmético).
+- **Captura sin penalización por nivel**: `Dpr.Battle.Logic.MainModule::NeedReduleHighLevelCaptureRate` (`0x17af9d8`) se sustituye por `mov w0, wzr; ret` en `patch_final.py` (parche de 8 bytes). Equivale al `Catch Rate Fix` de Luminescent.
+- El APK `bpdpkg1.1_evcmd.apk` instalado en el teléfono (actualización `17:44`, misma firma debug) incluye ambos cambios además de los comandos del apartado 9.

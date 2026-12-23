@@ -35,13 +35,17 @@ d=bytearray(open(SRC,'rb').read()); sh=syms(HELF)
 for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.text3',0x1561d14,0x1562d09-0x1561d14),('.rodata',0x14ae250,0x14af245-0x14ae250)]:
     data=read_sec(HELF,sname); assert len(data)<=maxsize,(sname,len(data),maxsize)
     print('copy',sname,len(data),hex(vaddr)); d[vaddr:vaddr+len(data)]=data
-tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74)]
+tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74),('tramp_subitem',0x12b670c)]
 for name,orig in tramps:
     tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
     print('tramp',name,hex(tr),'orig',hex(orig))
-patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd')]
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem')]
 for orig,name in patches:
     target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
+# Catch Rate Fix (Luminescent): NeedReduleHighLevelCaptureRate() siempre false
+assert d[0x17af9d8:0x17af9dc] == bytes.fromhex('080840f9'), d[0x17af9d8:0x17af9dc].hex()
+d[0x17af9d8:0x17af9e0] = struct.pack('<II', 0x52800000, 0xd65f03c0)  # mov w0, wzr ; ret
+print('patch catch_rate_fix 0x17af9d8')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):

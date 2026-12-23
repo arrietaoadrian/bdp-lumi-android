@@ -5,6 +5,7 @@ SECTIONS {
   .text3 0x1561d14 : {
     *(.cave3)
     *(.text.evc*)
+    *(.text.itm*)
   }
   .text 0x2339a34 : {
     *(.text.hook_tick)
@@ -24,6 +25,7 @@ SECTIONS {
     tramp_apply = .; . = . + 16;
     tramp_ui = .; . = . + 16;
     tramp_cmd = .; . = . + 16;
+    tramp_subitem = .; . = . + 16;
   }
   .bss 0x344da10 (NOLOAD) : { *(.bss*) *(COMMON) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }

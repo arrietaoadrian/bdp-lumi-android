@@ -12,6 +12,9 @@ $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-table
 $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
   -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_evcmd.c" -o hook_evcmd.o
 
+$CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_items.c" -o hook_items.o
+
 $LD -T "$PATCH/hook_final.ld" \
   --defsym=clock_gettime=0xbdb9a0 --defsym=dlopen=0xbdba70 \
   --defsym=dlsym=0xbdd230 --defsym=__android_log_print=0xbdcbb0 \
@@ -25,8 +28,8 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=evc_evdata_getstring=0x1149e48 --defsym=il2cpp_domain_get=0xceaa34 \
   --defsym=il2cpp_domain_get_assemblies=0xceaa40 --defsym=il2cpp_assembly_get_image=0xcea414 \
   --defsym=il2cpp_class_from_name=0xcea440 --defsym=il2cpp_class_get_type=0xcea4a8 \
-  --defsym=il2cpp_type_get_object=0xceae48 \
-  -o hook_final.elf hook_final.o hook_evcmd.o
+  --defsym=il2cpp_type_get_object=0xceae48 --defsym=item_iswazamachine=0x12b75e4 \
+  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o
 
 python3 "$PATCH/patch_final.py"
 echo "Listo: libil2cpp_final.so y hook_final.elf"
