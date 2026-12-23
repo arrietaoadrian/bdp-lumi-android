@@ -9,6 +9,8 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 - **Vibración real del DualShock 4 por Bluetooth (HID 0x11 + CRC-32)**
 - **Light bar del DS4 según la vida del Pokémon activo**
 - **Pokébolas de la maleta corregidas** (sin fallo rosa)
+- **Centro Pokémon operativo** (la enfermera cura y el diálogo se cierra correctamente)
+- **Combate sin velo azul** en la arena inicial (`g001`)
 
 > Este repositorio contiene **solo parches, código propio y utilidades**. No incluye los datos base del juego ni los APKs originales de terceros; el APK final se distribuye como *release* para copia de seguridad personal y requiere que el usuario tenga su propia copia legal del juego base.
 
@@ -56,6 +58,8 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 |---|---|
 | `BpdPkg_mod.bin` | `files/AssetAssistant/BpdPkg.bin` |
 | `merged_shaders` | `files/AssetAssistant/Dpr/shaders` |
+| `ev_script` | `files/AssetAssistant/Dpr/ev_script` |
+| `gamesettings` | `files/AssetAssistant/Dpr/scriptableobjects/gamesettings` |
 | `merged_ui/sharedui` | `files/AssetAssistant/UIs/shareduiassets/sharedui` |
 | `merged_ui/uiresidentwindow` | `files/AssetAssistant/UIs/ui/uiresidentwindow` |
 | `merged_ui/tips` | `files/AssetAssistant/UIs/textures/field/tips` |
@@ -64,6 +68,8 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 | `overlay_movies/assets/Movie/dia/Opening/*` | ya van integrados dentro del APK final; solo son necesarios si reempaquetas |
 
 Los bundles UI fusionados llevan **target platform 13 (Android)** en el SerializedFile y combinan el aspecto oscuro de Luminescent/Latam con los iconos DS5. `BpdPkg.bin` debe ser siempre `BpdPkg_mod.bin` (10 919 912 bytes).
+
+`ev_script` es el bundle de Luminescent con los dos saltos de comprobación de instalación de la enfermera desactivados (se conservan todos los comandos originales; solo cambian los valores de comparación de `ev_heal_p01`). `gamesettings` es el bundle de Luminescent con `BattleRenderSettings_g001.Daytime.FogEnable = 0` para eliminar el velo azul del combate en Android.
 
 > Los datos base (~5,9 GB) no se incluyen en el repositorio. El APK/instalador original los extrae en `files/AssetAssistant/`; sobre esa base se aplican los archivos anteriores.
 

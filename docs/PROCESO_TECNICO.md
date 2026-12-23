@@ -132,3 +132,15 @@ adb shell pm grant com.bpdpkg android.permission.BLUETOOTH_CONNECT
 - Depende de la API oculta `BluetoothHidHost.sendData` (disponible en esta ROM; en otras podría estar restringida).
 - Quedan sin integrar los 59 Effects nuevos y los 6 bundles `pm0087_12_*` del mod (no bloquean el juego).
 - El repositorio no incluye los datos base del juego (~5,9 GB).
+
+## 8. Correcciones de compatibilidad Android (Centro Pokémon y velo azul)
+
+- **Enfermera / fatal error de instalación**: `Dpr/ev_script` (Luminescent) contiene en `common_scr` → `ev_heal_p01` dos comprobaciones que usan el comando personalizado `_INSTALL_CHECK` (opcode 1241), añadido por el exefs de Luminescent. El `libil2cpp.so` del port Android no lo implementa, así que la variable 246 nunca vale 69 y el script salta a `ev_block_player_bad_exefs`: muestra «Algo no va bien con la instalación de tu mod» y deja el diálogo bloqueado sin curar.
+  - Primer intento fallido: sustituir los dos `IFVAL_JUMP` por `_NOP` rompía el script (la enfermera no respondía).
+  - Solución aplicada: conservar los comandos y cambiar solo los operandos de comparación (`ev_heal_p01`): `var246 == 49.0` pasa a `var246 == -999.0` y `var246 != 69.0` pasa a `var246 == -999.0` (cadena `EQ`). El script sigue el flujo normal de bienvenida, pregunta, curación y despedida.
+  - Bundle resultante: `patch/data/ev_script` (md5 `8ce3e3fd66b96388e9ec18b5aae0cfc3`).
+- **Sombra/velo azul en combate**: el fondo de batalla `Environments/bg/arenas/ground/g001` y el `scene_battle` son los de Android, pero `BattleRenderSettings_g001` (en `Dpr/scriptableobjects/gamesettings`) activa en `Daytime` una niebla azul intensa (`FogNearColor (0.227,0.518,0.839)`, `FogFarColor (0.388,0.765,1.0)`, `FogStart 20`, `FogEnd 85`) que en el render Android cubre árboles, rocas y entrenador con un velo azul.
+  - Solución aplicada: poner `BattleRenderSettings_g001.Daytime.FogEnable = false` en `gamesettings` y mantener `g001` original (el experimento de `_SnowAccumulation=0` no era la causa y se revirtió).
+  - Bundle resultante: `patch/data/gamesettings` (md5 `41ef9d2f6232ef5e3a271347d8e11a0a`).
+- `patch/tools/apply_data.sh`, `docs/INSTALACION.md` y `README.md` actualizados para copiar también `ev_script` y `gamesettings`.
+- Diagnóstico adicional: en `/sdcard/Android/data/com.bpdpkg/files/` quedaron carpetas duplicadas de `Battle`, `Dpr`, `DigFossil`, `Effects` y `UnderGround` creadas por copias antiguas fuera de `AssetAssistant/`; son residuos, no los usa el juego.
