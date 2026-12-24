@@ -61,6 +61,11 @@ print('patch catch_rate_fix 0x17af9d8')
 assert d[0x1860a0c:0x1860a14] == bytes.fromhex('ff4302d1f33b00f9'), d[0x1860a0c:0x1860a14].hex()
 d[0x1860a0c:0x1860a14] = bytes.fromhex('00008052c0035fd6')
 print('patch time_travel_penalty 0x1860a0c')
+# Quitar blur/DoF en campo: EnvironmentController.OnUpdate escribe siempre 0 en
+# SmartPoint.Rendering.DepthOfField.blurry (en vez del campo _Blurry del componente).
+assert d[0x114805c:0x1148060] == bytes.fromhex('133900b9'), d[0x114805c:0x1148060].hex()
+d[0x114805c:0x1148060] = struct.pack('<I', 0xb900391f)  # str wzr, [x8, #0x38]
+print('patch dof_blurry_zero 0x114805c')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
