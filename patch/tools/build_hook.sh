@@ -52,6 +52,12 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=core_checkwaza=0x180f7c0 --defsym=core_havewaza=0x180efb0 \
   --defsym=hashset_add=0x1f9eec8 --defsym=cbuf_ctor=0x1f21e88 \
   --defsym=core_is_training=0x180db50 --defsym=core_get_talent=0x180db10 \
+  --defsym=core_get_power=0x180cc48 --defsym=core_get_effort=0x180df6c \
+  --defsym=core_get_hp=0x180cf04 --defsym=core_get_maxhp=0x180cca0 \
+  --defsym=comp_get_gameobject=0x1e7ca20 --defsym=go_get_active=0x1e84f68 \
+  --defsym=go_setactive=0x1e84f18 --defsym=transform_childcount=0x1f2e6ac \
+  --defsym=transform_getchild=0x1f2eb3c --defsym=input_is_push=0x108d44c \
+  --defsym=ui_text_setup=0x150dce4 --defsym=digit_word=0x1718e40 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"

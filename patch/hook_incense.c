@@ -17,6 +17,7 @@ extern char tramp_initspec[] __asm__("tramp_initspec");
 extern char tramp_collect[] __asm__("tramp_collect");
 extern char tramp_lastproc[] __asm__("tramp_lastproc");
 extern char tramp_getform[] __asm__("tramp_getform");
+extern char tramp_psa_setup[] __asm__("tramp_psa_setup");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -38,6 +39,18 @@ extern void hashset_add(void *hs, i32 value, void *mi);
 extern void cbuf_ctor(void *obj, void *mi);
 extern i32 core_is_training(void *core, i32 powerId, void *mi);
 extern i32 core_get_talent(void *core, i32 powerId, void *mi);
+extern i32 core_get_power(void *core, i32 powerId, void *mi);
+extern i32 core_get_effort(void *core, i32 powerId, void *mi);
+extern i32 core_get_hp(void *core, void *mi);
+extern i32 core_get_maxhp(void *core, void *mi);
+extern void *comp_get_gameobject(void *comp, void *mi);
+extern i32 go_get_active(void *go, void *mi);
+extern void go_setactive(void *go, i32 on, void *mi);
+extern i32 transform_childcount(void *tr, void *mi);
+extern void *transform_getchild(void *tr, i32 idx, void *mi);
+extern i32 input_is_push(void *input, i32 btn, i32 b, void *mi);
+extern void ui_text_setup(void *text, void *file, void *label, void *mi);
+extern void digit_word(i32 idx, i32 val);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -398,4 +411,111 @@ void *mnu_inc_judge(void *self, void *core, i32 powerId) {
     if (code >= 10) { tmp[7 + n++] = (char)('0' + (code / 10) % 10); }
     tmp[7 + n++] = (char)('0' + code % 10);
     return inc_str(tmp, 7 + n);
+}
+
+__attribute__((section(".text.inc_boxstr")))
+void *inc_mk_box(i32 code) {
+    char tmp[16];
+    const char *pre = "SS_box_";
+    for (i32 i = 0; i < 7; i++) tmp[i] = pre[i];
+    i32 n = 0;
+    if (code >= 100) tmp[7 + n++] = (char)('0' + (code / 100) % 10);
+    if (code >= 10) tmp[7 + n++] = (char)('0' + (code / 10) % 10);
+    tmp[7 + n++] = (char)('0' + code % 10);
+    return inc_str(tmp, 7 + n);
+}
+
+__attribute__((section(".text.inc_psa_stat")))
+static void mnu_inc_psa_stat(void *self, void *pk, i32 ci, i32 mode) {
+    void *items = *(void **)((char *)self + 0x70);
+    void *pmap = *(void **)((char *)self + 0xc8);
+    if (!items || !pmap || !pk) return;
+    i32 n = *(i32 *)((char *)items + 0x18);
+    i32 pn = *(i32 *)((char *)pmap + 0x18);
+    if (ci < 0 || ci >= n || ci >= pn) return;
+    void *item = *(void **)((char *)items + 0x20 + ci * 8);
+    if (!item) return;
+    void *text = *(void **)((char *)item + 0x18);
+    if (!text) return;
+    i32 powerId = *(i32 *)((char *)pmap + 0x20 + ci * 4);
+    void *file = inc_str("ss_box", 6);
+    void *label = 0;
+    if (mode == 0) {
+        if (powerId == 0) {
+            digit_word(0, core_get_hp(pk, 0));
+            digit_word(1, core_get_maxhp(pk, 0));
+            label = inc_str("SS_box_018", 10);
+        } else {
+            digit_word(0, core_get_power(pk, powerId, 0));
+            label = inc_str("SS_box_026", 10);
+        }
+    } else if (mode == 1) {
+        i32 talent = core_get_talent(pk, powerId, 0);
+        digit_word(0, talent);
+        if (core_is_training(pk, powerId, 0)) label = inc_str("SS_box_577", 10);
+        else label = inc_mk_box(0x24e + talent);
+    } else {
+        digit_word(0, core_get_effort(pk, powerId, 0));
+        label = inc_str("SS_box_026", 10);
+    }
+    if (label) ui_text_setup(text, file, label, 0);
+}
+
+__attribute__((section(".text.inc_psa_sel")))
+void mnu_inc_psa_select(void *self, i32 idx, i32 isInit) {
+    if (!self) return;
+    i32 cur = *(i32 *)((char *)self + 0xb8);
+    if (cur == idx && !isInit) return;
+    *(i32 *)((char *)self + 0xb8) = idx;
+    void *root = *(void **)((char *)self + 0x90);
+    if (root) {
+        i32 cc = transform_childcount(root, 0);
+        for (i32 i = 0; i < cc; i++) {
+            void *child = transform_getchild(root, i, 0);
+            if (!child) continue;
+            void *go = comp_get_gameobject(child, 0);
+            if (!go) continue;
+            i32 want = (idx == 0) ? (i == 0) : (i == 1);
+            go_setactive(go, want, 0);
+        }
+    }
+    void *items = *(void **)((char *)self + 0x70);
+    if (!items) return;
+    i32 n = *(i32 *)((char *)items + 0x18);
+    void *pk = *(void **)((char *)self + 0x18);
+    for (i32 i = 0; i < n; i++) {
+        void *item = *(void **)((char *)items + 0x20 + i * 8);
+        if (!item) continue;
+        void *text = *(void **)((char *)item + 0x18);
+        if (!text) continue;
+        void *go = comp_get_gameobject(text, 0);
+        if (go) go_setactive(go, 1, 0);
+        mnu_inc_psa_stat(self, pk, i, idx);
+    }
+}
+
+__attribute__((section(".text.inc_psa_upd")))
+i32 mnu_inc_psa_update(void *self, float dt) {
+    (void)dt;
+    if (!self) return 0;
+    void *go = comp_get_gameobject(self, 0);
+    if (!go || !go_get_active(go, 0)) return 0;
+    void *input = *(void **)((char *)self + 0x28);
+    if (!input) return 0;
+    void *klass = inc_cell(0x2f3aa40);
+    if (!klass) return 0;
+    void *stat = *(void **)((char *)klass + 0xb8);
+    if (!stat) return 0;
+    i32 btn = *(i32 *)((char *)stat + 0x18);
+    if (!input_is_push(input, btn, 0, 0)) return 0;
+    i32 idx = (*(i32 *)((char *)self + 0xb8) + 1) % 3;
+    mnu_inc_psa_select(self, idx, 0);
+    return 1;
+}
+
+__attribute__((section(".text.inc_psa_setup")))
+void mnu_inc_psa_setup(void *self, void *pk) {
+    ((void (*)(void *, void *))tramp_psa_setup)(self, pk);
+    if (!self) return;
+    mnu_inc_psa_select(self, *(i32 *)((char *)self + 0xb8), 1);
 }
