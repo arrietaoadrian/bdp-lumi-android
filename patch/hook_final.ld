@@ -6,6 +6,7 @@ SECTIONS {
     tramp_setuptrainer = .; . = . + 16;
     tramp_ugcreate = .; . = . + 16;
     tramp_ugpokedata = .; . = . + 16;
+    tramp_resetscript = .; . = . + 16;
   }
   .text4 0x100c22c : {
     *(.text.inc*)

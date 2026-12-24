@@ -26,6 +26,7 @@ extern char tramp_prepara[] __asm__("tramp_prepara");
 extern char tramp_setuptrainer[] __asm__("tramp_setuptrainer");
 extern char tramp_ugcreate[] __asm__("tramp_ugcreate");
 extern char tramp_ugpokedata[] __asm__("tramp_ugpokedata");
+extern char tramp_resetscript[] __asm__("tramp_resetscript");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -66,6 +67,7 @@ extern i32 random_range(i32 min, i32 max);
 extern void *comp_get_transform(void *comp, void *mi);
 extern void transform_setsibling(void *tr, i32 idx, void *mi);
 extern void core_change_formno(void *param, i32 form, void *mi);
+extern void flag_set(i32 flag, i32 val, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -688,4 +690,11 @@ __asm__(
 __attribute__((section(".text.inc5_ugpokedata")))
 void *mnu_inc_ug_pokedata(i32 monsNo) {
     return ((void *(*)(i32))tramp_ugpokedata)(monsNo & 0xffff);
+}
+
+// More Time Flags: limpia tambien los flags diarios TMFLG_LUMI_000..019 (4100..4119).
+__attribute__((section(".text.inc5_resetscript")))
+void mnu_inc_resetscript(void) {
+    ((void (*)(void))tramp_resetscript)();
+    for (i32 f = 4100; f <= 4119; f++) flag_set(f, 0, 0);
 }
