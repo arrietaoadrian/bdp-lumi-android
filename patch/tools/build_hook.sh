@@ -51,6 +51,7 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=pmluse_get_instance=0x1c1118c --defsym=pw_getitem=0x157562c \
   --defsym=core_checkwaza=0x180f7c0 --defsym=core_havewaza=0x180efb0 \
   --defsym=hashset_add=0x1f9eec8 --defsym=cbuf_ctor=0x1f21e88 \
+  --defsym=core_is_training=0x180db50 --defsym=core_get_talent=0x180db10 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"

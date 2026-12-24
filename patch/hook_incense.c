@@ -36,6 +36,8 @@ extern i32 core_checkwaza(void *core, i32 machineNo);
 extern i32 core_havewaza(void *core, i32 wazaNo);
 extern void hashset_add(void *hs, i32 value, void *mi);
 extern void cbuf_ctor(void *obj, void *mi);
+extern i32 core_is_training(void *core, i32 powerId, void *mi);
+extern i32 core_get_talent(void *core, i32 powerId, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -376,4 +378,24 @@ i32 mnu_inc_getform_hi(void *self, i32 mons, i32 karana, i32 anno) {
     if (mons == 422 || mons == 423) return karana != 0;
     if (mons == 201) return ((i32 (*)(void *, i32, i32, i32))tramp_getform)(self, mons, karana, anno);
     return (karana >> 16) & 0xffff;
+}
+
+// EV/IV en resumen: BoxStatusPanel.GetJudgeTextCode devuelve etiquetas
+// SS_box_590..613 (IV exacto con color) o SS_box_577 (hiperentrenado).
+__attribute__((section(".text.inc_judge")))
+void *mnu_inc_judge(void *self, void *core, i32 powerId) {
+    (void)self;
+    if (!core) return 0;
+    i32 code = 0x241;
+    if (!core_is_training(core, powerId, 0)) {
+        code = 0x24e + core_get_talent(core, powerId, 0);
+    }
+    char tmp[16];
+    const char *pre = "SS_box_";
+    for (i32 i = 0; i < 7; i++) tmp[i] = pre[i];
+    i32 n = 0;
+    if (code >= 100) { tmp[7 + n++] = (char)('0' + (code / 100) % 10); }
+    if (code >= 10) { tmp[7 + n++] = (char)('0' + (code / 10) % 10); }
+    tmp[7 + n++] = (char)('0' + code % 10);
+    return inc_str(tmp, 7 + n);
 }
