@@ -58,6 +58,7 @@ extern void digit_word(i32 idx, i32 val);
 extern i32 core_get_mezapa(void *pk, void *mi);
 extern i32 waza_gettype(i32 id, void *mi);
 extern i32 itemwork_additem(i32 itemno, i32 num);
+extern i32 random_range(i32 min, i32 max);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -563,4 +564,54 @@ void mnu_inc_bagreload(void *panel, i32 a, i32 b, void *mi) {
         __android_log_print(4, "BDPHook", "gift TM10 res=%d", r);
     }
     ((void (*)(void *, i32, i32, void *))tramp_bagreload)(panel, a, b, mi);
+}
+
+// Pickup changes (Luminescent): selecciona el objeto de MonohiroiTable usando
+// como columna el indice de level cap correspondiente al nivel (16,19,...,100).
+__attribute__((section(".text.inc5_pickup")))
+i32 mnu_inc_pickup(i32 level) {
+    if (level > 100) return 0;
+    static const i32 caps[14] = {16,19,26,33,39,44,49,53,56,60,62,78,85,100};
+    i32 idx = 0;
+    while (idx < 13 && level > caps[idx]) idx++;
+    void *klass = inc_cell(0x2faf390);
+    if (!klass) return 0;
+    void *stat = *(void **)((char *)klass + 0xb8);
+    if (!stat) return 0;
+    void *table = *(void **)((char *)stat + 0x68);
+    if (!table) return 0;
+    void *arr = *(void **)((char *)table + 0x18);
+    if (!arr) return 0;
+    i32 n = *(i32 *)((char *)arr + 0x18);
+    if (n <= 0) return 0;
+    void *first = *(void **)((char *)arr + 0x20);
+    if (!first) return 0;
+    void *r0 = *(void **)((char *)first + 0x18);
+    if (!r0) return 0;
+    i32 maxlen = *(i32 *)((char *)r0 + 0x18);
+    if (maxlen <= 0) return 0;
+    if (idx >= maxlen) idx = maxlen - 1;
+    i32 total = 0;
+    for (i32 i = 0; i < n; i++) {
+        void *sh = *(void **)((char *)arr + 0x20 + i * 8);
+        if (!sh) continue;
+        void *rat = *(void **)((char *)sh + 0x18);
+        if (!rat) continue;
+        i32 l = *(i32 *)((char *)rat + 0x18);
+        if (idx < l) total += *(unsigned char *)((char *)rat + 0x20 + idx);
+    }
+    if (total <= 0) return 0;
+    i32 roll = random_range(1, total + 1);
+    i32 acc = 0;
+    for (i32 i = 0; i < n; i++) {
+        void *sh = *(void **)((char *)arr + 0x20 + i * 8);
+        if (!sh) continue;
+        void *rat = *(void **)((char *)sh + 0x18);
+        if (!rat) continue;
+        i32 l = *(i32 *)((char *)rat + 0x18);
+        if (idx >= l) continue;
+        acc += *(unsigned char *)((char *)rat + 0x20 + idx);
+        if (roll <= acc) return *(unsigned short *)((char *)sh + 0x10);
+    }
+    return 0;
 }
