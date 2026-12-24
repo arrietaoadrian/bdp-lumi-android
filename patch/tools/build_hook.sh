@@ -14,6 +14,8 @@ $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-table
 
 $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
   -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_items.c" -o hook_items.o
+$CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_menu.c" -o hook_menu.o
 
 $LD -T "$PATCH/hook_final.ld" \
   --defsym=clock_gettime=0xbdb9a0 --defsym=dlopen=0xbdba70 \
@@ -29,7 +31,16 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=il2cpp_domain_get_assemblies=0xceaa40 --defsym=il2cpp_assembly_get_image=0xcea414 \
   --defsym=il2cpp_class_from_name=0xcea440 --defsym=il2cpp_class_get_type=0xcea4a8 \
   --defsym=il2cpp_type_get_object=0xceae48 --defsym=item_iswazamachine=0x12b75e4 \
-  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o
+  --defsym=q_list_add_param=0x22b3bd8 --defsym=q_param_ctor=0x16983f4 \
+  --defsym=evc_collect_remind=0x18103dc --defsym=evc_evdm_inst=0xe9ceb8 \
+  --defsym=evc_add_waza_empty=0x180fe74 --defsym=evc_learn_waza=0xee2f3c \
+  --defsym=evc_name_in_poke=0xec149c --defsym=evc_partymember_getindex=0x181c2c0 \
+  --defsym=action_ctor=0x1e0e914 --defsym=uim_get_instance=0x1a66800 \
+  --defsym=uim_create_waza=0x14a4054 --defsym=uiwaza_open=0x150fe18 \
+  --defsym=il2cpp_object_new=0xcead40 --defsym=il2cpp_class_get_method_from_name=0xcea468 \
+  --defsym=evc_prefs_get=0x1a68850 --defsym=q_metadata_init=0xd61a50 \
+  --defsym=evc_tmp_set_text=0x15e7fac \
+  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o
 
 python3 "$PATCH/patch_final.py"
 echo "Listo: libil2cpp_final.so y hook_final.elf"

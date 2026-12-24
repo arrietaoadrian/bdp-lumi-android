@@ -30,18 +30,24 @@ def enc_br(rn): return 0xd61f0000|(rn<<5)
 def enc_b(pc,target):
     delta=(target-pc)>>2; assert -(1<<25)<=delta<(1<<25)
     return 0x14000000|(delta&0x03ffffff)
+def enc_bl(pc,target):
+    delta=(target-pc)>>2; assert -(1<<25)<=delta<(1<<25)
+    return 0x94000000|(delta&0x03ffffff)
 def branch16(pc,target): return struct.pack('<III',enc_adrp(16,pc,target),enc_add(16,16,target&0xfff),enc_br(16))
 d=bytearray(open(SRC,'rb').read()); sh=syms(HELF)
 for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.text3',0x1561d14,0x1562d09-0x1561d14),('.rodata',0x14ae250,0x14af245-0x14ae250)]:
     data=read_sec(HELF,sname); assert len(data)<=maxsize,(sname,len(data),maxsize)
     print('copy',sname,len(data),hex(vaddr)); d[vaddr:vaddr+len(data)]=data
-tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74),('tramp_subitem',0x12b670c)]
+tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74),('tramp_subitem',0x12b670c),('tramp_ctxsel',0x118fa64),('tramp_namedone',0x11732a8)]
 for name,orig in tramps:
     tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
     print('tramp',name,hex(tr),'orig',hex(orig))
-patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem')]
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook')]
 for orig,name in patches:
     target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
+# Menu contextual: sustituir el List<ContextMenuItem.Param>.Add final (Cancel) por mnu_add_stub
+d[0x118e58c:0x118e590]=struct.pack('<I', enc_bl(0x118e58c, sh['mnu_add_stub']))
+print('patch mnu_add_stub 0x118e58c ->', hex(sh['mnu_add_stub']))
 # Catch Rate Fix (Luminescent): NeedReduleHighLevelCaptureRate() siempre false
 assert d[0x17af9d8:0x17af9dc] == bytes.fromhex('080840f9'), d[0x17af9d8:0x17af9dc].hex()
 d[0x17af9d8:0x17af9e0] = struct.pack('<II', 0x52800000, 0xd65f03c0)  # mov w0, wzr ; ret

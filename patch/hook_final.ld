@@ -3,9 +3,11 @@ SECTIONS {
   .text2 0x12c28bc : { *(.cave2) }
   .rodata 0x14ae250 : { *(.rodata*) }
   .text3 0x1561d14 : {
+    mnu_cave_start = .;
     *(.cave3)
     *(.text.evc*)
     *(.text.itm*)
+    *(.text.mnu*)
   }
   .text 0x2339a34 : {
     *(.text.hook_tick)
@@ -26,6 +28,8 @@ SECTIONS {
     tramp_ui = .; . = . + 16;
     tramp_cmd = .; . = . + 16;
     tramp_subitem = .; . = . + 16;
+    tramp_ctxsel = .; . = . + 16;
+    tramp_namedone = .; . = . + 16;
   }
   .bss 0x344da10 (NOLOAD) : { *(.bss*) *(COMMON) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
