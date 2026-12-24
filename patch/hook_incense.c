@@ -395,7 +395,7 @@ void *mnu_inc_collect(void *core) {
 
 // Formas regionales en encuentros: procesa monsNo empaquetado (species | form<<16)
 // en EncountResult.Enemy y reparte la forma en karanaForm (baja) / alta para dobles.
-__attribute__((section(".text.inc_lastproc")))
+__attribute__((section(".text.mnu_lastproc")))
 void mnu_inc_lastproc(void **res, void *spa) {
     ((void (*)(void **, void *))tramp_lastproc)(res, spa);
     if (!res) return;
@@ -781,8 +781,8 @@ __attribute__((section(".text.inc5_wildheld")))
 i32 mnu_inc_wildheld(void *pp, i32 itemRnd, i32 rnd1, i32 rnd2) {
     (void)rnd1; (void)rnd2;
     if (!pp || itemRnd < 0) return 0;
-    if ((core_get_item(pp, 0) & 0xffff) != 0) return 0;
     i32 monsno = core_get_monsno(pp, 0);
+    if ((core_get_item(pp, 0) & 0xffff) != 0) return 0;
     i32 formno = core_get_formno(pp, 0);
     void *personal = personal_getdata(monsno, formno, 0);
     if (!personal) return 0;
@@ -940,7 +940,7 @@ __attribute__((section(".text.inc5_battle")))
 static void inc_init_mi(void) {
     if (g_mi_ok) return;
     void *klass = inc_cell(0x2f5e0c8);
-    const void *m_add = klass ? il2cpp_class_get_method_from_name(klass, "ADD_HayateNoTsubasa", 0) : 0;
+    const void *m_add = klass ? il2cpp_class_get_method_from_name(klass, "ADD_HayateNoTsubasa", 1) : 0;
     const void *m_h = klass ? il2cpp_class_get_method_from_name(klass, "handler_TetunoKobusi", 2) : 0;
     if (!m_add || !m_h) {
         __android_log_print(4, "BDPHook", "battle mi missing %p %p", m_add, m_h);

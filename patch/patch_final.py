@@ -106,6 +106,17 @@ struct.pack_into('<I', d, 0x113285c, 0x52801e41)
 assert struct.unpack_from('<I', d, 0x1132864)[0] == enc_bl(0x1132864, 0xd61a60)
 struct.pack_into('<I', d, 0x1132864, enc_bl(0x1132864, sh['mnu_inc_tokusei_newarray']))
 print('patch battle_handlers tokusei array + sharpness')
+# Especies nuevas (>493, p.ej. Kleavor 900): ampliar los limites de PersonalSystem a 1025
+for pc, old, new in [
+    (0x1c11840, 0x7107b41f, 0x7110041f), # GetMonsLabel: cmp w0,#0x1ed
+    (0x1c118f4, 0x52803da8, 0x52808028), # GetMonsName: mov w8,#0x1ed
+    (0x1c11a00, 0x52803da8, 0x52808028), # GetMonsName: mov w8,#0x1ed
+    (0x1c11c28, 0x7107b67f, 0x7110047f), # GetDataID: cmp w19,#0x1ed
+    (0x1c131e8, 0x7107b67f, 0x7110047f), # GetDataID_AddPersonal: cmp w19,#0x1ed
+]:
+    assert struct.unpack_from('<I', d, pc)[0] == old, hex(pc)
+    struct.pack_into('<I', d, pc, new)
+print('patch species_limit_1025')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
