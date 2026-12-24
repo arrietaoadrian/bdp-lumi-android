@@ -24,6 +24,8 @@ extern char tramp_box_setup[] __asm__("tramp_box_setup");
 extern char tramp_bagreload[] __asm__("tramp_bagreload");
 extern char tramp_prepara[] __asm__("tramp_prepara");
 extern char tramp_setuptrainer[] __asm__("tramp_setuptrainer");
+extern char tramp_ugcreate[] __asm__("tramp_ugcreate");
+extern char tramp_ugpokedata[] __asm__("tramp_ugpokedata");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -63,6 +65,7 @@ extern i32 itemwork_additem(i32 itemno, i32 num);
 extern i32 random_range(i32 min, i32 max);
 extern void *comp_get_transform(void *comp, void *mi);
 extern void transform_setsibling(void *tr, i32 idx, void *mi);
+extern void core_change_formno(void *param, i32 form, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -656,4 +659,19 @@ i32 mnu_inc_uniqueid(i32 mons, i32 form, i32 sex, i32 rareType, i32 isEgg) {
     }
     i32 id = mons * 10000 + form * 100 + (sex & 0xff) * 10;
     return id | rare;
+}
+
+// Formas en el Subterraneo: decodifica monsNo empaquetado (species | form<<16).
+__attribute__((section(".text.inc5_ugcreate")))
+void *mnu_inc_ug_create(void *self, i32 monsNo, i32 b) {
+    i32 species = monsNo & 0xffff;
+    i32 form = (monsNo >> 16) & 0xffff;
+    void *p = ((void *(*)(void *, i32, i32))tramp_ugcreate)(self, species, b);
+    if (p && form) core_change_formno(p, form, 0);
+    return p;
+}
+
+__attribute__((section(".text.inc5_ugpokedata")))
+void *mnu_inc_ug_pokedata(i32 monsNo) {
+    return ((void *(*)(i32))tramp_ugpokedata)(monsNo & 0xffff);
 }

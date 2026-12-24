@@ -4,6 +4,8 @@ SECTIONS {
     *(.text.inc5*)
     tramp_prepara = .; . = . + 16;
     tramp_setuptrainer = .; . = . + 16;
+    tramp_ugcreate = .; . = . + 16;
+    tramp_ugpokedata = .; . = . + 16;
   }
   .text4 0x100c22c : {
     *(.text.inc*)
