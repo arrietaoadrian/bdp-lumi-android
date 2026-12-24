@@ -63,7 +63,11 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=comp_get_transform=0x1e7c9e0 --defsym=transform_setsibling=0x1f2e7ac \
   --defsym=core_change_formno=0x1812ac4 --defsym=ug_target=0x10f6230 \
   --defsym=flag_set=0x11d7b1c --defsym=section_getrule=0x186d41c \
-  --defsym=section_getcompetitor=0x186d454 \
+  --defsym=section_getcompetitor=0x186d454 --defsym=pw_getparty=0x1569c60 \
+  --defsym=core_get_item=0x1811f04 --defsym=core_get_monsno=0x180d5a4 \
+  --defsym=core_get_formno=0x180d5c0 --defsym=personal_getdata=0x1c11ab4 \
+  --defsym=core_setitem=0x1811f28 --defsym=core_isegg=0x1811bdc \
+  --defsym=core_gettokusei=0x18110b0 --defsym=party_getmember=0x1819b14 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"

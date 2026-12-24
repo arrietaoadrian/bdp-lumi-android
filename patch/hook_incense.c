@@ -71,6 +71,15 @@ extern void core_change_formno(void *param, i32 form, void *mi);
 extern void flag_set(i32 flag, i32 val, void *mi);
 extern i32 section_getrule(void *section, void *mi);
 extern i32 section_getcompetitor(void *section, void *mi);
+extern void *pw_getparty(void);
+extern i32 core_get_item(void *pk, void *mi);
+extern i32 core_get_monsno(void *pk, void *mi);
+extern i32 core_get_formno(void *pk, void *mi);
+extern void *personal_getdata(i32 monsno, i32 formno, void *mi);
+extern void core_setitem(void *pk, i32 item, void *mi);
+extern i32 core_isegg(void *pk, i32 type);
+extern i32 core_gettokusei(void *pk, void *mi);
+extern void *party_getmember(void *party, i32 idx);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -747,4 +756,32 @@ i32 mnu_inc_escape(void *self, void *poke) {
     i32 r = ((i32 (*)(void *, void *))tramp_escape)(self, poke);
     if (pw_getbool(2591)) return 0;
     return r;
+}
+
+// Wild Held Item Rates: replica Luminescent de EncountTools.SetWildPokemonItem.
+__attribute__((section(".text.inc5_wildheld")))
+i32 mnu_inc_wildheld(void *pp, i32 itemRnd, i32 rnd1, i32 rnd2) {
+    (void)rnd1; (void)rnd2;
+    if (!pp || itemRnd < 0) return 0;
+    if ((core_get_item(pp, 0) & 0xffff) != 0) return 0;
+    i32 monsno = core_get_monsno(pp, 0);
+    i32 formno = core_get_formno(pp, 0);
+    void *personal = personal_getdata(monsno, formno, 0);
+    if (!personal) return 0;
+    void *party = pw_getparty();
+    if (!party) return 0;
+    void *first = party_getmember(party, 0);
+    i32 firstRate = 0, secondRate = 0;
+    if (first && !core_isegg(first, 2)) {
+        i32 ab = core_gettokusei(first, 0);
+        if (ab == 119 || ab == 14 || ab == 105) { firstRate = 60; secondRate = 20; }
+    } else {
+        firstRate = 50; secondRate = 5;
+    }
+    i32 item;
+    if (itemRnd < firstRate) item = *(unsigned short *)((char *)personal + 0x28);
+    else if (itemRnd < secondRate + firstRate) item = *(unsigned short *)((char *)personal + 0x2a);
+    else item = *(unsigned short *)((char *)personal + 0x2c);
+    core_setitem(pp, item, 0);
+    return item;
 }
