@@ -88,6 +88,7 @@ extern i32 core_gettokusei(void *pk, void *mi);
 extern void *party_getmember(void *party, i32 idx);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
+extern void setcommonparam(void *self, void *npc, void *entry);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
                           float px, float py, float x, float y, float z,
                           i32 w4, i32 w5);
@@ -836,4 +837,41 @@ void *mnu_inc_leaven(void *mainModule) {
         __android_log_print(4, "BDPHook", "battle turns=%d", turns);
     }
     return leaven_coro(mainModule, 0);
+}
+
+// Contest NPC Forms: la tabla del mod empaqueta monsNo|form<<16 en npcLevel y
+// npcLevel|shiny<<3 en monsNo. El predicado debe comparar el nivel desempaquetado.
+__attribute__((section(".text.inc5_contest")))
+i32 mnu_inc_contest_pred(void *dc, void *lvlData) {
+    if (!dc || !lvlData) return 0;
+    void *npcData = *(void **)((char *)dc + 0x10);
+    if (!npcData) return 0;
+    i32 npcLevel = (i32)(*(unsigned short *)((char *)npcData + 0x14) & 7);
+    return *(i32 *)((char *)lvlData + 0x14) == npcLevel;
+}
+
+__attribute__((section(".text.inc5_contest")))
+void mnu_inc_setcommonparam(void *self, void *npc, void *entry) {
+    if (self && entry) {
+        void *md = *(void **)((char *)self + 0x90);
+        if (md) {
+            void *arr = *(void **)((char *)md + 0x60);
+            i32 idx = *(i32 *)((char *)entry + 0x70);
+            if (arr) {
+                i32 len = *(i32 *)((char *)arr + 0x18);
+                if (idx >= 0 && idx < len) {
+                    void *npcData = *(void **)((char *)arr + 0x20 + (long)idx * 8);
+                    if (npcData) {
+                        u32 packed = *(u32 *)((char *)npcData + 0x2c);
+                        *(u32 *)((char *)entry + 0x64) = packed >> 16;
+                        unsigned short mons = *(unsigned short *)((char *)npcData + 0x14);
+                        unsigned char shiny = (mons & 8) ? 1 : 0;
+                        *(unsigned char *)((char *)entry + 0x7e) = shiny;
+                        *(unsigned char *)((char *)entry + 0x52) = shiny;
+                    }
+                }
+            }
+        }
+    }
+    setcommonparam(self, npc, entry);
 }

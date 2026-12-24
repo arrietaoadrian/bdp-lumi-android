@@ -42,7 +42,7 @@ tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb58
 for name,orig in tramps:
     tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
     print('tramp',name,hex(tr),'orig',hex(orig))
-patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook'),(0x1229e3c,'mnu_inc_b11'),(0x117a2e4,'mnu_inc_setenc'),(0x11ae8ac,'mnu_inc_checkfield'),(0x11aee4c,'mnu_inc_usefield'),(0x1100e50,'mnu_inc_canspray'),(0x12b7990,'mnu_inc_isusespray'),(0x1818ee0,'mnu_inc_initspec'),(0x18103dc,'mnu_inc_collect'),(0x1178814,'mnu_inc_lastproc'),(0x11ac818,'mnu_inc_getform'),(0x1339c38,'mnu_inc_judge'),(0x14e8698,'mnu_inc_psa_select'),(0x14e8a70,'mnu_inc_psa_update'),(0x14e7d38,'mnu_inc_psa_setup'),(0x1187148,'mnu_inc_psw_setup'),(0x10a902c,'mnu_inc_wm_setup'),(0x1338840,'mnu_inc_box_setup'),(0x129ecd8,'mnu_inc_bagreload'),(0xe9d134,'mnu_inc_pickup'),(0x14b04fc,'mnu_inc_prepara'),(0xe9b3ac,'mnu_inc_setuptrainer'),(0x11da264,'mnu_inc_uniqueid'),(0x10f604c,'mnu_inc_ug_create'),(0x140c460,'mnu_inc_ug_pokedata'),(0xf3aaa0,'mnu_inc_resetscript'),(0x17afb88,'mnu_inc_isescape'),(0x17b0058,'mnu_inc_escapemode'),(0x17b009c,'mnu_inc_canuseesc'),(0x18ae564,'mnu_inc_section_canuseesc'),(0x193bb08,'mnu_inc_escape'),(0xe9a768,'mnu_inc_wildheld'),(0x10c9e54,'mnu_inc_bonk'),(0x1c10340,'mnu_inc_strangeball'),(0x10d54a0,'mnu_inc_surfend')]
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook'),(0x1229e3c,'mnu_inc_b11'),(0x117a2e4,'mnu_inc_setenc'),(0x11ae8ac,'mnu_inc_checkfield'),(0x11aee4c,'mnu_inc_usefield'),(0x1100e50,'mnu_inc_canspray'),(0x12b7990,'mnu_inc_isusespray'),(0x1818ee0,'mnu_inc_initspec'),(0x18103dc,'mnu_inc_collect'),(0x1178814,'mnu_inc_lastproc'),(0x11ac818,'mnu_inc_getform'),(0x1339c38,'mnu_inc_judge'),(0x14e8698,'mnu_inc_psa_select'),(0x14e8a70,'mnu_inc_psa_update'),(0x14e7d38,'mnu_inc_psa_setup'),(0x1187148,'mnu_inc_psw_setup'),(0x10a902c,'mnu_inc_wm_setup'),(0x1338840,'mnu_inc_box_setup'),(0x129ecd8,'mnu_inc_bagreload'),(0xe9d134,'mnu_inc_pickup'),(0x14b04fc,'mnu_inc_prepara'),(0xe9b3ac,'mnu_inc_setuptrainer'),(0x11da264,'mnu_inc_uniqueid'),(0x10f604c,'mnu_inc_ug_create'),(0x140c460,'mnu_inc_ug_pokedata'),(0xf3aaa0,'mnu_inc_resetscript'),(0x17afb88,'mnu_inc_isescape'),(0x17b0058,'mnu_inc_escapemode'),(0x17b009c,'mnu_inc_canuseesc'),(0x18ae564,'mnu_inc_section_canuseesc'),(0x193bb08,'mnu_inc_escape'),(0xe9a768,'mnu_inc_wildheld'),(0x10c9e54,'mnu_inc_bonk'),(0x1c10340,'mnu_inc_strangeball'),(0x10d54a0,'mnu_inc_surfend'),(0x1379dd0,'mnu_inc_contest_pred')]
 for orig,name in patches:
     target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
 # Menu contextual: sustituir el List<ContextMenuItem.Param>.Add final (Cancel) por mnu_add_stub
@@ -93,6 +93,13 @@ print('patch ug_form_stub 0x10f622c ->', hex(sh['mnu_inc_ugstub']))
 assert struct.unpack_from('<I', d, 0x1037010)[0] == enc_bl(0x1037010, 0x17ab8e8)
 struct.pack_into('<I', d, 0x1037010, enc_bl(0x1037010, sh['mnu_inc_leaven']))
 print('patch turn_counter 0x1037010')
+# Contest NPC Forms: monsNo = npcData.npcLevel & 0xffff (ldrh +0x2c en vez de +0x14)
+assert struct.unpack_from('<I', d, 0x1376370)[0] == 0x79402908
+struct.pack_into('<I', d, 0x1376370, 0x79405908)
+# y wrapper de SetPlayerCommonParam para fijar formNo/isRare/rareType desde los campos empaquetados
+assert struct.unpack_from('<I', d, 0x13765f0)[0] == enc_bl(0x13765f0, 0x1376954)
+struct.pack_into('<I', d, 0x13765f0, enc_bl(0x13765f0, sh['mnu_inc_setcommonparam']))
+print('patch contest_npc_forms')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
