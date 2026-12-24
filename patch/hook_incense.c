@@ -328,14 +328,3 @@ void *mnu_inc_collect(void *core) {
     return hs;
 }
 
-// Desactiva el DepthOfField en campo/cuevas: Build() devuelve un CommandBuffer
-// vacio en lugar de los blits de desenfoque.
-__attribute__((section(".text.inc_dofbuild")))
-void *mnu_inc_dof_build(void *self) {
-    (void)self;
-    void *klass = inc_cell(0x2f261b0);
-    if (!klass) return 0;
-    void *cb = il2cpp_object_new(klass);
-    if (cb) cbuf_ctor(cb, 0);
-    return cb;
-}
