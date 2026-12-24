@@ -73,7 +73,7 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 
 Los bundles UI fusionados llevan **target platform 13 (Android)** en el SerializedFile y combinan el aspecto oscuro de Luminescent/Latam con los iconos DS5. `BpdPkg.bin` debe ser siempre `BpdPkg_mod.bin` (10 919 912 bytes).
 
-`ev_script` es el bundle de Luminescent con los dos saltos de comprobación de instalación de la enfermera desactivados (se conservan todos los comandos originales; solo cambian los valores de comparación de `ev_heal_p01`). `gamesettings` es el bundle de Luminescent con `FogEnable = 0` en todos los tramos horarios de todos los `BattleRenderSettings` (`patch/fix_battle_fog.py`) para eliminar los velos azules/blancos/amarillos del combate en Android.
+`ev_script` es el bundle de Luminescent con los dos saltos de comprobación de instalación de la enfermera desactivados (se conservan todos los comandos originales; solo cambian los valores de comparación de `ev_heal_p01`). `gamesettings` es el bundle de Luminescent con `FogEnable = 0` en todos los tramos horarios de todos los `RenderSettings` (batalla, rutas, ciudades, cuevas, salas, gimnasios, bosque, subterráneo, etc.) (`patch/fix_fog.py`) para eliminar los velos azules/blancos/amarillos del combate en Android.
 
 > Los datos base (~5,9 GB) no se incluyen en el repositorio. El APK/instalador original los extrae en `files/AssetAssistant/`; sobre esa base se aplican los archivos anteriores.
 
