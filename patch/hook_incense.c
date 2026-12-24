@@ -28,6 +28,7 @@ extern char tramp_ugcreate[] __asm__("tramp_ugcreate");
 extern char tramp_ugpokedata[] __asm__("tramp_ugpokedata");
 extern char tramp_resetscript[] __asm__("tramp_resetscript");
 extern char tramp_escape[] __asm__("tramp_escape");
+extern char tramp_bonk[] __asm__("tramp_bonk");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -784,4 +785,24 @@ i32 mnu_inc_wildheld(void *pp, i32 itemRnd, i32 rnd1, i32 rnd2) {
     else item = *(unsigned short *)((char *)personal + 0x2c);
     core_setitem(pp, item, 0);
     return item;
+}
+
+// NPC Collision Audio: pide el SE de golpe si el jugador se mueve contra un NPC.
+__attribute__((section(".text.inc5_bonk")))
+i32 mnu_inc_bonk(void *self, float vx, float vy, float vz, void *after, void *normal) {
+    i32 r = ((i32 (*)(void *, float, float, float, void *, void *))tramp_bonk)(
+        self, vx, vy, vz, after, normal);
+    if (!self) return r;
+    void *klass = inc_cell(0x2f3c9b0);
+    if (!klass) return r;
+    void *sf = *(void **)((char *)klass + 0xb8);
+    if (!sf) return r;
+    float sx = *(float *)((char *)sf + 0x0);
+    float sy = *(float *)((char *)sf + 0x4);
+    float dx = *(float *)((char *)sf + 0x10);
+    float dy = *(float *)((char *)sf + 0x14);
+    if (sx != 0.0f || sy != 0.0f || dx != 0.0f || dy != 0.0f) {
+        *(unsigned char *)((char *)self + 0x209) = 1;
+    }
+    return r;
 }

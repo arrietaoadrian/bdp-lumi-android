@@ -8,6 +8,7 @@ SECTIONS {
     tramp_ugpokedata = .; . = . + 16;
     tramp_resetscript = .; . = . + 16;
     tramp_escape = .; . = . + 16;
+    tramp_bonk = .; . = . + 16;
   }
   .text4 0x100c22c : {
     *(.text.inc*)
