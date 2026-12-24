@@ -27,6 +27,7 @@ extern char tramp_setuptrainer[] __asm__("tramp_setuptrainer");
 extern char tramp_ugcreate[] __asm__("tramp_ugcreate");
 extern char tramp_ugpokedata[] __asm__("tramp_ugpokedata");
 extern char tramp_resetscript[] __asm__("tramp_resetscript");
+extern char tramp_escape[] __asm__("tramp_escape");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -68,6 +69,8 @@ extern void *comp_get_transform(void *comp, void *mi);
 extern void transform_setsibling(void *tr, i32 idx, void *mi);
 extern void core_change_formno(void *param, i32 form, void *mi);
 extern void flag_set(i32 flag, i32 val, void *mi);
+extern i32 section_getrule(void *section, void *mi);
+extern i32 section_getcompetitor(void *section, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -697,4 +700,51 @@ __attribute__((section(".text.inc5_resetscript")))
 void mnu_inc_resetscript(void) {
     ((void (*)(void))tramp_resetscript)();
     for (i32 f = 4100; f <= 4119; f++) flag_set(f, 0, 0);
+}
+
+// Battle Escape Flag: FLAG_CANT_ESCAPE (2591) impide huir en combate.
+__attribute__((section(".text.inc5_esc1")))
+i32 mnu_inc_isescape(void *self) {
+    if (pw_getbool(2591) || !self) return 0;
+    if (*(i32 *)((char *)self + 0x70) == 2) return 0;
+    void *setup = *(void **)((char *)self + 0x10);
+    if (!setup) return 0;
+    i32 comp = *(i32 *)((char *)setup + 0x10);
+    if (comp == 0) return 1;
+    return (comp & ~1) == 2;
+}
+
+__attribute__((section(".text.inc5_esc2")))
+i32 mnu_inc_escapemode(void *self) {
+    if (pw_getbool(2591) || !self) return 1;
+    if (*(i32 *)((char *)self + 0x70) == 2) return 1;
+    void *setup = *(void **)((char *)self + 0x10);
+    if (!setup) return 1;
+    i32 comp = *(i32 *)((char *)setup + 0x10);
+    static const i32 tbl[4] = {0, 1, 2, 2};
+    if (comp < 0 || comp > 3) return 1;
+    return tbl[comp];
+}
+
+__attribute__((section(".text.inc5_esc3")))
+i32 mnu_inc_canuseesc(void *self) {
+    if (pw_getbool(2591) || !self) return 0;
+    if (*(i32 *)((char *)self + 0x70) == 2) return 0;
+    void *setup = *(void **)((char *)self + 0x10);
+    if (!setup) return 0;
+    return *(i32 *)((char *)setup + 0x10) == 0;
+}
+
+__attribute__((section(".text.inc5_esc4")))
+i32 mnu_inc_section_canuseesc(void *self) {
+    if (pw_getbool(2591) || !self) return 0;
+    if (section_getrule(self, 0) == 2) return 0;
+    return section_getcompetitor(self, 0) == 0;
+}
+
+__attribute__((section(".text.inc5_esc5")))
+i32 mnu_inc_escape(void *self, void *poke) {
+    i32 r = ((i32 (*)(void *, void *))tramp_escape)(self, poke);
+    if (pw_getbool(2591)) return 0;
+    return r;
 }

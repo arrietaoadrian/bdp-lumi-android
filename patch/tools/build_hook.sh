@@ -62,7 +62,8 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=itemwork_additem=0x12b6658 --defsym=random_range=0x1eb2ff0 \
   --defsym=comp_get_transform=0x1e7c9e0 --defsym=transform_setsibling=0x1f2e7ac \
   --defsym=core_change_formno=0x1812ac4 --defsym=ug_target=0x10f6230 \
-  --defsym=flag_set=0x11d7b1c \
+  --defsym=flag_set=0x11d7b1c --defsym=section_getrule=0x186d41c \
+  --defsym=section_getcompetitor=0x186d454 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"
