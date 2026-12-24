@@ -33,6 +33,7 @@ extern unsigned long long pw_getitem(i32 itemno);
 extern i32 core_checkwaza(void *core, i32 machineNo);
 extern i32 core_havewaza(void *core, i32 wazaNo);
 extern void hashset_add(void *hs, i32 value, void *mi);
+extern void cbuf_ctor(void *obj, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -325,4 +326,16 @@ void *mnu_inc_collect(void *core) {
         hashset_add(hs, wazaNo, mi);
     }
     return hs;
+}
+
+// Desactiva el DepthOfField en campo/cuevas: Build() devuelve un CommandBuffer
+// vacio en lugar de los blits de desenfoque.
+__attribute__((section(".text.inc_dofbuild")))
+void *mnu_inc_dof_build(void *self) {
+    (void)self;
+    void *klass = inc_cell(0x2f261b0);
+    if (!klass) return 0;
+    void *cb = il2cpp_object_new(klass);
+    if (cb) cbuf_ctor(cb, 0);
+    return cb;
 }

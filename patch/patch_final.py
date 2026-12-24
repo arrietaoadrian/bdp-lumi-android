@@ -42,7 +42,7 @@ tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb58
 for name,orig in tramps:
     tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
     print('tramp',name,hex(tr),'orig',hex(orig))
-patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook'),(0x1229e3c,'mnu_inc_b11'),(0x117a2e4,'mnu_inc_setenc'),(0x11ae8ac,'mnu_inc_checkfield'),(0x11aee4c,'mnu_inc_usefield'),(0x1100e50,'mnu_inc_canspray'),(0x12b7990,'mnu_inc_isusespray'),(0x1818ee0,'mnu_inc_initspec'),(0x18103dc,'mnu_inc_collect')]
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook'),(0x1229e3c,'mnu_inc_b11'),(0x117a2e4,'mnu_inc_setenc'),(0x11ae8ac,'mnu_inc_checkfield'),(0x11aee4c,'mnu_inc_usefield'),(0x1100e50,'mnu_inc_canspray'),(0x12b7990,'mnu_inc_isusespray'),(0x1818ee0,'mnu_inc_initspec'),(0x18103dc,'mnu_inc_collect'),(0x185b0cc,'mnu_inc_dof_build')]
 for orig,name in patches:
     target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
 # Menu contextual: sustituir el List<ContextMenuItem.Param>.Add final (Cancel) por mnu_add_stub
@@ -66,6 +66,7 @@ print('patch time_travel_penalty 0x1860a0c')
 assert d[0x114805c:0x1148060] == bytes.fromhex('133900b9'), d[0x114805c:0x1148060].hex()
 d[0x114805c:0x1148060] = struct.pack('<I', 0xb900391f)  # str wzr, [x8, #0x38]
 print('patch dof_blurry_zero 0x114805c')
+print('patch dof_build_disable 0x185b0cc ->', hex(sh['mnu_inc_dof_build']))
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
