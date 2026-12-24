@@ -432,7 +432,7 @@ static i32 g_mi_used;
 
 C6 static void inc_init_templates(void) {
     if (g_tpl_ok) return;
-    void *kw = inc_cell(0x2f610c60);
+    void *kw = inc_cell(0x2f55870);
     void *kt = inc_cell(0x2f5e0c8);
     const void *m_add = kw ? il2cpp_class_get_method_from_name(kw, "ADD_KumoNoSu", 0) : 0;
     const void *m_h = kt ? il2cpp_class_get_method_from_name(kt, "handler_TetunoKobusi", 2) : 0;
@@ -592,7 +592,7 @@ C6 static void *inc_make_table_multi(i32 n, const i32 *ids, const i32 *descs) {
     void *arr = codegen_array_new(inc_cell(0x2f31818), n);
     void *evk = inc_cell(0x2f2abb8);
     void *tblk = inc_cell(0x2f86ae8);
-    void *kw = inc_cell(0x2f610c60);
+    void *kw = inc_cell(0x2f55870);
     if (!arr || !evk || !tblk || !kw) return 0;
     for (i32 i = 0; i < n; i++) {
         void *mi = 0;
@@ -691,7 +691,7 @@ C6 void *mnu_inc_waza_newarray(void *klass, i32 size) {
     inc_init_templates();
     if (!arr || !g_tpl_ok) return arr;
     void *hgf_klass = inc_cell(0x2fcedd8);
-    void *kw = inc_cell(0x2f610c60);
+    void *kw = inc_cell(0x2f55870);
     if (!hgf_klass || !kw) return arr;
     for (i32 i = 0; i < 39; i++) {
         void *mi_add = 0;
