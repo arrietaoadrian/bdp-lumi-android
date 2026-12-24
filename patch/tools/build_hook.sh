@@ -119,6 +119,10 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=poketype_split=0x1866cd8 --defsym=setconstvalue=0x10536dc \
   --defsym=wa_ret=0x147d328 --defsym=common_formchange=0x146c70c \
   --defsym=common_guardwazasick=0x146e290 --defsym=btl_getformno=0x17558f0 \
+  --defsym=data_get_catalog=0x11d5158 --defsym=string_concat=0x1d6fe64 \
+  --defsym=string_format=0x1d6f89c --defsym=get_name_model=0x18d8550 \
+  --defsym=em_get_active_player=0x1102bb4 --defsym=stop_cross_input=0x10d20d4 \
+  --defsym=evdm_jumplabel=0xea1624 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o hook_battle.o
 
 python3 "$PATCH/patch_final.py"

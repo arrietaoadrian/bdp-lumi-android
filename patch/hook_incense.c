@@ -3,6 +3,7 @@
 
 typedef int i32;
 typedef unsigned int u32;
+typedef unsigned char u8;
 typedef unsigned long long u64;
 
 extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);
@@ -31,6 +32,9 @@ extern char tramp_escape[] __asm__("tramp_escape");
 extern char tramp_bonk[] __asm__("tramp_bonk");
 extern char tramp_surfend[] __asm__("tramp_surfend");
 extern char tramp_runaway[] __asm__("tramp_runaway");
+extern char tramp_swarmzone[] __asm__("tramp_swarmzone");
+extern char tramp_onevententer[] __asm__("tramp_onevententer");
+extern char tramp_fe_awake[] __asm__("tramp_fe_awake");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -110,6 +114,15 @@ extern void msgwin_close(void *ctrl, void *mi);
 extern void bag_reload(void *panel, i32 a, i32 b, void *mi);
 extern void bag_setactive(void *panel, i32 on, void *mi);
 extern void *str_alloc(i32 len, void *mi);
+
+// Simbolos nuevos (defsym en build_hook.sh)
+extern void *data_get_catalog(i32 monsno, i32 formno, i32 sex, i32 isRare, i32 isEgg, void *mi);
+extern void *string_concat(void *a, void *b, void *mi);
+extern void *string_format(void *fmt, void *arg, void *mi);
+extern void *get_name_model(void *mgr, void *fileName, i32 label, void *mi);
+extern void *em_get_active_player(void *mi);
+extern void stop_cross_input(void *player, void *mi);
+extern i32 evdm_jumplabel(void *self, void *label, void *cb, void *mi);
 
 #define LINKED_CAVE_START 0x1561d14UL
 #define WK_INCENSE_SLOT 495
@@ -1020,3 +1033,115 @@ static void *mnu_add_sharpness(void) {
     return arr;
 }
 
+
+// Static Held Items: los combates salvajes de evento tambien asignan objeto equipado.
+__attribute__((section(".cave7")))
+void *mnu_inc_eventwild_item(void *party, i32 idx, void *mi) {
+    (void)mi;
+    void *p0 = party_getmember(party, 0);
+    if (p0) {
+        i32 roll = random_range(0, 100);
+        mnu_inc_wildheld(p0, roll, 0, 0);
+    }
+    return party_getmember(party, idx);
+}
+
+// Swarm Forms: ruta de assets y nombre para monsNo empaquetado con forma en bits altos.
+__attribute__((section(".cave7")))
+void *mnu_inc_swarm_path(void *monsLv, void *fmt, void *arg, void *mi) {
+    (void)mi;
+    if (monsLv) {
+        i32 full = *(i32 *)((char *)monsLv + 0x28);
+        i32 monsno = full & 0xffff;
+        i32 formno = (full >> 16) & 0xffff;
+        void *personal = personal_getdata(monsno, formno, 0);
+        i32 sex = 0;
+        if (personal) {
+            u8 sr = *(u8 *)((char *)personal + 0x2e);
+            if (sr == 254) sex = 1;
+            else if (sr == 255) sex = 2;
+        }
+        void *catalog = data_get_catalog(monsno, formno, sex, 0, 0, 0);
+        if (catalog) {
+            void *asset = *(void **)((char *)catalog + 0x28);
+            if (asset) {
+                void *prefix = inc_str("pokemons/field/", 15);
+                void *path = string_concat(prefix, asset, 0);
+                if (path) return path;
+            }
+        }
+    }
+    return string_format(fmt, arg, 0);
+}
+
+__attribute__((section(".cave7"), naked))
+void mnu_inc_swarm_load(void) {
+    __asm__ volatile(
+        "mov x2, x1\n"
+        "mov x1, x0\n"
+        "mov x0, x20\n"
+        "mov x3, xzr\n"
+        "b mnu_inc_swarm_path\n");
+}
+
+__attribute__((section(".cave7")))
+void *mnu_inc_mons_word(void *mgr, void *fileName, i32 label, void *mi) {
+    return get_name_model(mgr, fileName, label & 0xffff, mi);
+}
+
+__attribute__((section(".cave7")))
+i32 mnu_inc_swarmzone(void) {
+    ((i32 (*)(void))tramp_swarmzone)();
+    return 385;
+}
+
+// Fake StopData: entidades STOPDATA_<label> disparan scripts al entrar.
+__attribute__((section(".cave7")))
+static i32 inc_is_stopdata(void *str) {
+    if (!str) return 0;
+    i32 len = *(i32 *)((char *)str + 0x10);
+    if (len < 9) return 0;
+    const char *p = "STOPDATA_";
+    unsigned short *c = (unsigned short *)((char *)str + 0x14);
+    for (i32 i = 0; i < 9; i++)
+        if (c[i] != (unsigned short)(unsigned char)p[i]) return 0;
+    return 1;
+}
+
+__attribute__((section(".cave7")))
+void mnu_inc_fe_awake(void *self, void *mi) {
+    ((void (*)(void *, void *))tramp_fe_awake)(self, mi);
+    if (!self) return;
+    void *name = *(void **)((char *)self + 0x18);
+    if (inc_is_stopdata(name)) *(u8 *)((char *)self + 0x108) = 1;
+}
+
+__attribute__((section(".cave7")))
+void mnu_inc_onevententer(void *self, float dt, void *evt, void *mi) {
+    ((void (*)(void *, float, void *, void *))tramp_onevententer)(self, dt, evt, mi);
+    if (!self || !evt) return;
+    void *player = em_get_active_player(0);
+    if (!player) return;
+    if (*(i32 *)((char *)player + 0x5c) != 4096) return;
+    if (*(void **)((char *)self + 0xf0)) return;
+    if (*(void **)((char *)self + 0x100)) return;
+    if (*(void **)((char *)self + 0x108)) return;
+    if (*(void **)((char *)self + 0x110)) return;
+    if (*(void **)((char *)self + 0x118)) return;
+    if (*(void **)((char *)self + 0xc8)) return;
+    void *name = *(void **)((char *)evt + 0x18);
+    if (!inc_is_stopdata(name)) return;
+    i32 loc = *(i32 *)((char *)evt + 0xf0);
+    i32 clip = *(i32 *)((char *)evt + 0xf8);
+    if (!(loc == 500 || evc_playerwork_getint(loc) == clip)) return;
+    i32 len = *(i32 *)((char *)name + 0x10);
+    if (len <= 9) return;
+    void *script = str_alloc(len - 9, 0);
+    if (!script) return;
+    unsigned short *src = (unsigned short *)((char *)name + 0x14) + 9;
+    unsigned short *dst = (unsigned short *)((char *)script + 0x14);
+    for (i32 i = 0; i < len - 9; i++) dst[i] = src[i];
+    stop_cross_input(player, 0);
+    evdm_jumplabel(self, script, 0, 0);
+    __android_log_print(4, "BDPHook", "fake stopdata script triggered");
+}

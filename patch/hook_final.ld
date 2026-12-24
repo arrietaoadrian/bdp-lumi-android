@@ -12,6 +12,9 @@ SECTIONS {
     tramp_surfend = .; . = . + 16;
     tramp_runaway = .; . = . + 16;
     tramp_pa_execute = .; . = . + 16;
+    tramp_swarmzone = .; . = . + 16;
+    tramp_onevententer = .; . = . + 16;
+    tramp_fe_awake = .; . = . + 16;
   }
   .text4 0x100c22c : {
     *(.text.inc*)
