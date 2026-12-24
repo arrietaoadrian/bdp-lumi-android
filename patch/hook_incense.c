@@ -29,6 +29,7 @@ extern char tramp_ugpokedata[] __asm__("tramp_ugpokedata");
 extern char tramp_resetscript[] __asm__("tramp_resetscript");
 extern char tramp_escape[] __asm__("tramp_escape");
 extern char tramp_bonk[] __asm__("tramp_bonk");
+extern char tramp_surfend[] __asm__("tramp_surfend");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -812,4 +813,11 @@ __attribute__((section(".text.inc5_strangeball")))
 i32 mnu_inc_strangeball(i32 ballid) {
     ballid &= 0xff;
     return ballid == 0 || ballid >= 38;
+}
+
+// Surf End Check: en el Mundo Distorsion no se corta el surf al llegar al borde.
+__attribute__((section(".text.inc5_surfend")))
+i32 mnu_inc_surfend(void *self, float x, float y) {
+    if (pw_getzone() == 661) return 0;
+    return ((i32 (*)(void *, float, float))tramp_surfend)(self, x, y);
 }
