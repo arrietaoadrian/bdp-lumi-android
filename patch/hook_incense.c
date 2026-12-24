@@ -30,6 +30,7 @@ extern char tramp_resetscript[] __asm__("tramp_resetscript");
 extern char tramp_escape[] __asm__("tramp_escape");
 extern char tramp_bonk[] __asm__("tramp_bonk");
 extern char tramp_surfend[] __asm__("tramp_surfend");
+extern char tramp_runaway[] __asm__("tramp_runaway");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -89,6 +90,16 @@ extern void *party_getmember(void *party, i32 idx);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void setcommonparam(void *self, void *npc, void *entry);
+extern i32 btl_getvalue(void *bpp, i32 valueId, void *mi);
+extern i32 common_geteventvar(void **args, i32 label, void *mi);
+extern void common_rewriteeventvar(void **args, i32 label, i32 val, void *mi);
+extern void common_muleventvar(void **args, i32 label, i32 val, void *mi);
+extern i32 waza_getflag(i32 waza, i32 flag, void *mi);
+extern void *codegen_new(void *klass);
+extern void *codegen_array_new(void *klass, i32 size);
+extern void handlergetfunc_ctor(void *self, void *target, void *method);
+extern void eventhandler_ctor(void *self, void *target, void *method);
+extern void eventhandlertable_ctor(void *self, i32 eventId, void *handler);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
                           float px, float py, float x, float y, float z,
                           i32 w4, i32 w5);
@@ -814,7 +825,7 @@ i32 mnu_inc_bonk(void *self, float vx, float vy, float vz, void *after, void *no
 }
 
 // More Balls: los IDs 1..37 (38 bolas, incluidas las nuevas de Luminescent) no son "Strange Ball".
-__attribute__((section(".text.inc5_strangeball")))
+__attribute__((section(".text.mnu_strangeball")))
 i32 mnu_inc_strangeball(i32 ballid) {
     ballid &= 0xff;
     return ballid == 0 || ballid >= 38;
@@ -874,4 +885,131 @@ void mnu_inc_setcommonparam(void *self, void *npc, void *entry) {
         }
     }
     setcommonparam(self, npc, entry);
+}
+
+// ===== Battle handlers (Luminescent) =====
+// Habilidades que el motor de BDSP ya tiene: se ajustan a los valores de Luminescent.
+__attribute__((section(".text.mnu_battle")))
+void mnu_inc_ironfist(void **args, unsigned char pokeID) {
+    if (common_geteventvar(args, 3, 0) != (i32)pokeID) return;
+    i32 waza = common_geteventvar(args, 18, 0);
+    if (waza_getflag(waza, 7, 0))
+        common_muleventvar(args, 52, 6144, 0);
+}
+
+__attribute__((section(".text.mnu_battle")))
+void mnu_inc_galewings(void **args, unsigned char pokeID) {
+    if (common_geteventvar(args, 3, 0) != (i32)pokeID) return;
+    if (common_geteventvar(args, 22, 0) != 2) return;
+    i32 prio = common_geteventvar(args, 25, 0);
+    common_rewriteeventvar(args, 25, prio + 1, 0);
+}
+
+__attribute__((section(".text.mnu_battle")))
+void mnu_inc_megalauncher(void **args, unsigned char pokeID) {
+    if (common_geteventvar(args, 3, 0) != (i32)pokeID) return;
+    i32 waza = common_geteventvar(args, 18, 0);
+    switch (waza) {
+        case 352: case 396: case 399: case 406:
+        case 430: case 618: case 805: case 890:
+            common_muleventvar(args, 52, 6144, 0);
+            break;
+        default: break;
+    }
+}
+
+__attribute__((section(".text.mnu_battle")))
+i32 mnu_inc_runaway(void *self, void *procPoke, void *pokeID, void *tokuseiID) {
+    if (procPoke) {
+        i32 tok = btl_getvalue(procPoke, 0x12, 0) & 0xffff;
+        if (tok == 50) return 5; // CANTESC_NULL
+    }
+    return ((i32 (*)(void *, void *, void *, void *))tramp_runaway)(self, procPoke, pokeID, tokuseiID);
+}
+
+// Sharpness: handler nuevo registrado en Handler.Tokusei (tabla ampliada de 241 a 242).
+static unsigned char g_mi_add[0x60];
+static unsigned char g_mi_handler[0x60];
+static i32 g_mi_ok;
+static void *g_sharp_table;
+
+static void *mnu_add_sharpness(void);
+static void mnu_sharpness_power(void **args, unsigned char pokeID);
+
+__attribute__((section(".text.inc5_battle")))
+static void inc_init_mi(void) {
+    if (g_mi_ok) return;
+    void *klass = inc_cell(0x2f5e0c8);
+    const void *m_add = klass ? il2cpp_class_get_method_from_name(klass, "ADD_HayateNoTsubasa", 0) : 0;
+    const void *m_h = klass ? il2cpp_class_get_method_from_name(klass, "handler_TetunoKobusi", 2) : 0;
+    if (!m_add || !m_h) {
+        __android_log_print(4, "BDPHook", "battle mi missing %p %p", m_add, m_h);
+        return;
+    }
+    for (i32 i = 0; i < 0x60; i++) {
+        g_mi_add[i] = ((const unsigned char *)m_add)[i];
+        g_mi_handler[i] = ((const unsigned char *)m_h)[i];
+    }
+    *(void **)g_mi_add = (void *)&mnu_add_sharpness;
+    *(void **)g_mi_handler = (void *)&mnu_sharpness_power;
+    g_mi_ok = 1;
+}
+
+__attribute__((section(".text.inc5_battle")))
+void *mnu_inc_tokusei_newarray(void *klass, i32 size) {
+    void *arr = codegen_array_new(klass, size);
+    inc_init_mi();
+    if (!arr || !g_mi_ok) return arr;
+    void *hgf_klass = inc_cell(0x2fc92a8);
+    if (!hgf_klass) return arr;
+    void *del = codegen_new(hgf_klass);
+    if (!del) return arr;
+    handlergetfunc_ctor(del, 0, g_mi_add);
+    __android_log_print(4, "BDPHook", "tokusei table hooked size=%d", size);
+    char *slot = (char *)arr + 0x20 + 241 * 16;
+    *(i32 *)slot = 292; // Sharpness
+    *(void **)(slot + 8) = del;
+    return arr;
+}
+
+__attribute__((section(".text.inc5_battle")))
+static void mnu_sharpness_power(void **args, unsigned char pokeID) {
+    if (common_geteventvar(args, 3, 0) != (i32)pokeID) return;
+    i32 waza = common_geteventvar(args, 18, 0);
+    switch (waza) {
+        case 15: case 75: case 163: case 210: case 232: case 306:
+        case 314: case 332: case 337: case 348: case 400: case 403:
+        case 404: case 421: case 427: case 440: case 533: case 534:
+        case 548: case 669: case 684: case 781: case 830: case 845:
+        case 860: case 869: case 875: case 891: case 895: case 910:
+        case 911:
+            common_muleventvar(args, 52, 6144, 0);
+            break;
+        default: break;
+    }
+}
+
+__attribute__((section(".text.inc5_battle")))
+static void *mnu_add_sharpness(void) {
+    if (g_sharp_table) return g_sharp_table;
+    inc_init_mi();
+    if (!g_mi_ok) return 0;
+    void *ev_klass = inc_cell(0x2f2abb8);
+    void *tbl_klass = inc_cell(0x2f86ae8);
+    void *arr_klass = inc_cell(0x2f31818);
+    if (!ev_klass || !tbl_klass || !arr_klass) {
+        __android_log_print(4, "BDPHook", "sharp classes missing %p %p %p", ev_klass, tbl_klass, arr_klass);
+        return 0;
+    }
+    void *ev = codegen_new(ev_klass);
+    eventhandler_ctor(ev, 0, g_mi_handler);
+    void *arr = codegen_array_new(arr_klass, 1);
+    void *tbl = codegen_new(tbl_klass);
+    eventhandlertable_ctor(tbl, 70, ev); // EventID.WAZA_POWER
+    if (arr && tbl) {
+        *(void **)((char *)arr + 0x20) = tbl;
+        g_sharp_table = arr;
+        __android_log_print(4, "BDPHook", "sharpness table ready");
+    }
+    return arr;
 }

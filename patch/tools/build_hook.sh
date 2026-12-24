@@ -70,6 +70,11 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=core_gettokusei=0x18110b0 --defsym=party_getmember=0x1819b14 \
   --defsym=mainmodule_getbvs=0x17aa478 --defsym=bvs_getturncount=0x103f3f0 \
   --defsym=leaven_coro=0x17ab8e8 --defsym=setcommonparam=0x1376954 \
+  --defsym=btl_getvalue=0x1758034 --defsym=common_geteventvar=0x1469218 \
+  --defsym=common_rewriteeventvar=0x14692d8 --defsym=common_muleventvar=0x1469330 \
+  --defsym=waza_getflag=0x15d4f48 --defsym=codegen_new=0xd61b18 \
+  --defsym=codegen_array_new=0xd61a60 --defsym=handlergetfunc_ctor=0xf98054 \
+  --defsym=eventhandler_ctor=0x14723f8 --defsym=eventhandlertable_ctor=0x147272c \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"
