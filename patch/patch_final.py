@@ -38,11 +38,11 @@ d=bytearray(open(SRC,'rb').read()); sh=syms(HELF)
 for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.text4',0x100c22c,0x100d220-0x100c22c),('.text3',0x1561d14,0x1562d09-0x1561d14),('.rodata',0x14ae250,0x14af245-0x14ae250)]:
     data=read_sec(HELF,sname); assert len(data)<=maxsize,(sname,len(data),maxsize)
     print('copy',sname,len(data),hex(vaddr)); d[vaddr:vaddr+len(data)]=data
-tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74),('tramp_subitem',0x12b670c),('tramp_ctxsel',0x118fa64),('tramp_namedone',0x11732a8),('tramp_b11',0x1229e3c),('tramp_setenc',0x117a2e4),('tramp_checkfield',0x11ae8ac),('tramp_usefield',0x11aee4c),('tramp_canspray',0x1100e50),('tramp_isusespray',0x12b7990),('tramp_initspec',0x1818ee0),('tramp_collect',0x18103dc),('tramp_lastproc',0x1178814),('tramp_getform',0x11ac818),('tramp_psa_setup',0x14e7d38)]
+tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74),('tramp_subitem',0x12b670c),('tramp_ctxsel',0x118fa64),('tramp_namedone',0x11732a8),('tramp_b11',0x1229e3c),('tramp_setenc',0x117a2e4),('tramp_checkfield',0x11ae8ac),('tramp_usefield',0x11aee4c),('tramp_canspray',0x1100e50),('tramp_isusespray',0x12b7990),('tramp_initspec',0x1818ee0),('tramp_collect',0x18103dc),('tramp_lastproc',0x1178814),('tramp_getform',0x11ac818),('tramp_psa_setup',0x14e7d38),('tramp_psw_setup',0x1187148),('tramp_wm_setup',0x10a902c),('tramp_box_setup',0x1338840)]
 for name,orig in tramps:
     tr=sh[name]; orig12=bytes(d[orig:orig+12]); br=struct.pack('<I',enc_b(tr+12,orig+12)); d[tr:tr+16]=orig12+br
     print('tramp',name,hex(tr),'orig',hex(orig))
-patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook'),(0x1229e3c,'mnu_inc_b11'),(0x117a2e4,'mnu_inc_setenc'),(0x11ae8ac,'mnu_inc_checkfield'),(0x11aee4c,'mnu_inc_usefield'),(0x1100e50,'mnu_inc_canspray'),(0x12b7990,'mnu_inc_isusespray'),(0x1818ee0,'mnu_inc_initspec'),(0x18103dc,'mnu_inc_collect'),(0x1178814,'mnu_inc_lastproc'),(0x11ac818,'mnu_inc_getform'),(0x1339c38,'mnu_inc_judge'),(0x14e8698,'mnu_inc_psa_select'),(0x14e8a70,'mnu_inc_psa_update'),(0x14e7d38,'mnu_inc_psa_setup')]
+patches=[(0x13a4f78,'hook_sendvalue'),(0x18ec934,'hook_sample'),(0x18eb584,'hook_init'),(0x14b82e4,'hook_apply'),(0x16b8e24,'hook_ui'),(0xeb7d74,'hook_run_evcmd'),(0x12b670c,'hook_subitem'),(0x118fa64,'mnu_select_hook'),(0x11732a8,'mnu_name_done_hook'),(0x1229e3c,'mnu_inc_b11'),(0x117a2e4,'mnu_inc_setenc'),(0x11ae8ac,'mnu_inc_checkfield'),(0x11aee4c,'mnu_inc_usefield'),(0x1100e50,'mnu_inc_canspray'),(0x12b7990,'mnu_inc_isusespray'),(0x1818ee0,'mnu_inc_initspec'),(0x18103dc,'mnu_inc_collect'),(0x1178814,'mnu_inc_lastproc'),(0x11ac818,'mnu_inc_getform'),(0x1339c38,'mnu_inc_judge'),(0x14e8698,'mnu_inc_psa_select'),(0x14e8a70,'mnu_inc_psa_update'),(0x14e7d38,'mnu_inc_psa_setup'),(0x1187148,'mnu_inc_psw_setup'),(0x10a902c,'mnu_inc_wm_setup'),(0x1338840,'mnu_inc_box_setup')]
 for orig,name in patches:
     target=sh[name]; new=branch16(orig,target); print('patch',name,hex(orig),'->',hex(target)); d[orig:orig+12]=new
 # Menu contextual: sustituir el List<ContextMenuItem.Param>.Add final (Cancel) por mnu_add_stub
@@ -75,6 +75,11 @@ print('patch dof_update_ret 0x185c230')
 assert struct.unpack_from('<I', d, 0x11abf68)[0] == enc_bl(0x11abf68, 0x11ac818)
 struct.pack_into('<I', d, 0x11abf68, enc_bl(0x11abf68, sh['mnu_inc_getform_hi']))
 print('patch getform_hi_call 0x11abf68')
+# Hidden Power UI: redirigir llamadas UI de WazaDataSystem.GetType a wrapper con contexto
+for pc in (0x10a9878, 0x1187228, 0x1188cb0, 0x1339694):
+    assert struct.unpack_from('<I', d, pc)[0] == enc_bl(pc, 0x1819af4), hex(pc)
+    struct.pack_into('<I', d, pc, enc_bl(pc, sh['mnu_inc_gettype_ui']))
+print('patch hidden_power_ui 4 callsites')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):

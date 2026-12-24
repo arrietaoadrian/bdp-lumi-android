@@ -1,6 +1,11 @@
 ENTRY(hook_sendvalue)
 SECTIONS {
-  .text4 0x100c22c : { *(.text.inc*) }
+  .text4 0x100c22c : {
+    *(.text.inc*)
+    tramp_psw_setup = .; . = . + 16;
+    tramp_wm_setup = .; . = . + 16;
+    tramp_box_setup = .; . = . + 16;
+  }
   .text2 0x12c28bc : { *(.cave2) }
   .rodata 0x14ae250 : { *(.rodata*) }
   .text3 0x1561d14 : {

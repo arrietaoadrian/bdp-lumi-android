@@ -18,6 +18,9 @@ extern char tramp_collect[] __asm__("tramp_collect");
 extern char tramp_lastproc[] __asm__("tramp_lastproc");
 extern char tramp_getform[] __asm__("tramp_getform");
 extern char tramp_psa_setup[] __asm__("tramp_psa_setup");
+extern char tramp_psw_setup[] __asm__("tramp_psw_setup");
+extern char tramp_wm_setup[] __asm__("tramp_wm_setup");
+extern char tramp_box_setup[] __asm__("tramp_box_setup");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -51,6 +54,8 @@ extern void *transform_getchild(void *tr, i32 idx, void *mi);
 extern i32 input_is_push(void *input, i32 btn, i32 b, void *mi);
 extern void ui_text_setup(void *text, void *file, void *label, void *mi);
 extern void digit_word(i32 idx, i32 val);
+extern i32 core_get_mezapa(void *pk, void *mi);
+extern i32 waza_gettype(i32 id, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -518,4 +523,32 @@ void mnu_inc_psa_setup(void *self, void *pk) {
     ((void (*)(void *, void *))tramp_psa_setup)(self, pk);
     if (!self) return;
     mnu_inc_psa_select(self, *(i32 *)((char *)self + 0xb8), 1);
+}
+
+// Hidden Power UI: recuerda el Pokemon del resumen/gestor de movimientos y
+// muestra su tipo real en las etiquetas de tipo de movimiento.
+static void *g_hp_pk;
+
+__attribute__((section(".text.inc_psw")))
+void mnu_inc_psw_setup(void *self, void *pk, i32 idx, void *mi) {
+    if (pk) g_hp_pk = pk;
+    ((void (*)(void *, void *, i32, void *))tramp_psw_setup)(self, pk, idx, mi);
+}
+
+__attribute__((section(".text.inc_wm")))
+void mnu_inc_wm_setup(void *self, void *pk, i32 flag, void *mi) {
+    if (pk) g_hp_pk = pk;
+    ((void (*)(void *, void *, i32, void *))tramp_wm_setup)(self, pk, flag, mi);
+}
+
+__attribute__((section(".text.inc_box")))
+void mnu_inc_box_setup(void *self, i32 flag, void *pk, void *mi) {
+    if (pk) g_hp_pk = pk;
+    ((void (*)(void *, i32, void *, void *))tramp_box_setup)(self, flag, pk, mi);
+}
+
+__attribute__((section(".text.inc_gettype")))
+i32 mnu_inc_gettype_ui(i32 id, void *mi) {
+    if (id == 237 && g_hp_pk) return core_get_mezapa(g_hp_pk, 0);
+    return waza_gettype(id, mi);
 }
