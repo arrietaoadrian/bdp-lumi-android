@@ -23,6 +23,7 @@ extern char tramp_wm_setup[] __asm__("tramp_wm_setup");
 extern char tramp_box_setup[] __asm__("tramp_box_setup");
 extern char tramp_bagreload[] __asm__("tramp_bagreload");
 extern char tramp_prepara[] __asm__("tramp_prepara");
+extern char tramp_setuptrainer[] __asm__("tramp_setuptrainer");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -633,4 +634,14 @@ void mnu_inc_prepara(void *self, i32 forward) {
     void *bottom = transform_getchild(c0, 3, 0);
     if (forward) { if (top) transform_setsibling(top, 3, 0); }
     else { if (bottom) transform_setsibling(bottom, 0, 0); }
+}
+
+// Trainer Double Battle: si FLAG_TRAINER_DOUBLE (2196) esta activo, fuerza
+// regla de combate doble en SetupBattleTrainer.
+__attribute__((section(".text.inc5_setuptrainer")))
+void mnu_inc_setuptrainer(void *param, i32 arena, i32 attr, i32 weather, i32 rule,
+                          i32 e0, i32 e1, i32 partner) {
+    if (pw_getbool(2196)) rule = 1;
+    ((void (*)(void *, i32, i32, i32, i32, i32, i32, i32))tramp_setuptrainer)(
+        param, arena, attr, weather, rule, e0, e1, partner);
 }

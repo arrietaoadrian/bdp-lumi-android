@@ -3,6 +3,7 @@ SECTIONS {
   .text5 0xef455c : {
     *(.text.inc5*)
     tramp_prepara = .; . = . + 16;
+    tramp_setuptrainer = .; . = . + 16;
   }
   .text4 0x100c22c : {
     *(.text.inc*)
