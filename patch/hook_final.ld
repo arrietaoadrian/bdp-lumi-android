@@ -11,6 +11,7 @@ SECTIONS {
     tramp_bonk = .; . = . + 16;
     tramp_surfend = .; . = . + 16;
     tramp_runaway = .; . = . + 16;
+    tramp_pa_execute = .; . = . + 16;
   }
   .text4 0x100c22c : {
     *(.text.inc*)
@@ -19,6 +20,11 @@ SECTIONS {
     tramp_box_setup = .; . = . + 16;
   }
   .text2 0x12c28bc : { *(.cave2) }
+  .cave6 0xf39408 : { *(.cave6) }
+  .cave7 0xf5ed34 : { *(.cave7) }
+  .cave8 0xfdd20c : { *(.cave8) }
+  .cave9 0x101baa0 : { *(.cave9) }
+  .cave10 0x10514c8 : { *(.cave10) }
   .rodata 0x14ae250 : { *(.rodata*) }
   .text3 0x1561d14 : {
     mnu_cave_start = .;

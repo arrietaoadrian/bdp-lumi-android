@@ -18,6 +18,8 @@ $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-table
   -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_menu.c" -o hook_menu.o
 $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
   -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_incense.c" -o hook_incense.o
+$CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_battle.c" -o hook_battle.o
 
 $LD -T "$PATCH/hook_final.ld" \
   --defsym=clock_gettime=0xbdb9a0 --defsym=dlopen=0xbdba70 \
@@ -75,7 +77,48 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=waza_getflag=0x15d4f48 --defsym=codegen_new=0xd61b18 \
   --defsym=codegen_array_new=0xd61a60 --defsym=handlergetfunc_ctor=0xf98054 \
   --defsym=eventhandler_ctor=0x14723f8 --defsym=eventhandlertable_ctor=0x147272c \
-  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
+  --defsym=waza_handlergetfunc_ctor=0x17a98f4 --defsym=common_getpokeparam=0x14694f8 \
+  --defsym=btl_getfriendship=0x17558f8 --defsym=calc_randrange=0x15d6808 \
+  --defsym=common_getworkvalue=0x14693f4 --defsym=common_setworkvalue=0x1469460 \
+  --defsym=common_getsubid=0x14693a8 --defsym=common_checkshowdown=0x146ebf4 \
+  --defsym=common_getground=0x14697c4 --defsym=common_getfrontpokeid=0x14698e8 \
+  --defsym=common_decidewazatargetauto=0x146cd84 --defsym=common_getpartydata=0x146eccc \
+  --defsym=common_searchbypokeid=0x14699d4 --defsym=common_isfriendpokeid=0x1469774 \
+  --defsym=common_pokeidtos=0x1469658 --defsym=common_checkpokesick=0x146e7b4 \
+  --defsym=common_checkitemusable=0x146ef88 --defsym=common_checkunbreakable=0x146d46c \
+  --defsym=common_checkcantsteal=0x146d710 --defsym=common_doroboucheck=0x146e3dc \
+  --defsym=common_getcompetitor=0x1469a2c --defsym=common_swapitem=0x146b8b0 \
+  --defsym=common_setitem=0x146b814 --defsym=common_setwazaeffectindex=0x146c7a8 \
+  --defsym=common_addfieldeffect=0x146b17c --defsym=common_addsick=0x146a428 \
+  --defsym=common_curesick=0x146a2e8 --defsym=common_changetype=0x146aa08 \
+  --defsym=common_consumeitem=0x146bb14 --defsym=common_rankeffect=0x146a5c4 \
+  --defsym=common_damage=0x146a078 --defsym=common_shrink=0x146bf50 \
+  --defsym=common_freefallstart=0x146c9f4 --defsym=common_freefallrelease=0x146ca90 \
+  --defsym=common_rewritefailcause=0x1469300 \
+  --defsym=btl_getid=0x17546e4 --defsym=btl_getitem=0x175a394 \
+  --defsym=btl_getmonsno=0x1757ac8 --defsym=btl_checksick=0x1754770 \
+  --defsym=btl_checknemuri=0x1754720 --defsym=btl_ismatchtype=0x175a1d0 \
+  --defsym=btl_wazasearchidx=0x1759fc0 --defsym=btl_wazagetpp=0x1759758 \
+  --defsym=btl_wazagetid=0x17591b4 --defsym=btl_turnflagget=0x175a490 \
+  --defsym=btl_hensincheck=0x175cfe0 --defsym=btl_getpoketype=0x175a12c \
+  --defsym=btlparty_getmemberconst=0x17554bc \
+  --defsym=waza_isdamage=0x15d4f98 --defsym=waza_getsickper=0x15d4ecc \
+  --defsym=wazadata_gettype=0x15d4ed4 \
+  --defsym=calc_getrand=0x15d6788 --defsym=calc_quotmaxhp=0x15d6d88 \
+  --defsym=calc_quotmaxhpzero=0x15d6d24 --defsym=calc_isoccurper=0x15d7b00 \
+  --defsym=calc_makedefaultsickcont=0x15d6ab4 --defsym=calc_itemismail=0x15d7218 \
+  --defsym=sickcont_maketurn=0x186b6c8 --defsym=sickcont_maketurnparam=0x186b738 \
+  --defsym=itemwork_getitemdata=0x12b6aec --defsym=itemwork_isadditem=0x12b67c0 \
+  --defsym=strparam_setup=0x15d46d8 --defsym=strparam_addarg=0x15d4748 \
+  --defsym=waza_common_korogaru_unlock=0xfa256c --defsym=waza_removehandlerforce=0xf987f4 \
+  --defsym=waza_sideeffectstdmsg=0xfae43c --defsym=field_isgroundeffective=0x105e4bc \
+  --defsym=section_checkencore=0x186da60 --defsym=section_getpokepos=0x186d36c \
+  --defsym=interrupt_processaction=0x1971098 --defsym=eventlauncher_getwazaparam=0x1473480 \
+  --defsym=mainmodule_isfriendpokeid=0x17b1d44 --defsym=pokeaction_getwazaid=0x17baa00 \
+  --defsym=tables_issakidori=0x15d9df4 --defsym=poketype_makepure=0x1866cac \
+  --defsym=poketype_split=0x1866cd8 --defsym=setconstvalue=0x10536dc \
+  --defsym=wa_ret=0x147d328 \
+  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o hook_battle.o
 
 python3 "$PATCH/patch_final.py"
 echo "Listo: libil2cpp_final.so y hook_final.elf"
