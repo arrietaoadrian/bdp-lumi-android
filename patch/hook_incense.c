@@ -21,6 +21,7 @@ extern char tramp_psa_setup[] __asm__("tramp_psa_setup");
 extern char tramp_psw_setup[] __asm__("tramp_psw_setup");
 extern char tramp_wm_setup[] __asm__("tramp_wm_setup");
 extern char tramp_box_setup[] __asm__("tramp_box_setup");
+extern char tramp_bagreload[] __asm__("tramp_bagreload");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -56,6 +57,7 @@ extern void ui_text_setup(void *text, void *file, void *label, void *mi);
 extern void digit_word(i32 idx, i32 val);
 extern i32 core_get_mezapa(void *pk, void *mi);
 extern i32 waza_gettype(i32 id, void *mi);
+extern i32 itemwork_additem(i32 itemno, i32 num);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -551,4 +553,14 @@ __attribute__((section(".text.inc_gettype")))
 i32 mnu_inc_gettype_ui(i32 id, void *mi) {
     if (id == 237 && g_hp_pk) return core_get_mezapa(g_hp_pk, 0);
     return waza_gettype(id, mi);
+}
+
+// Regalo: anadir TM10 (Hidden Power, item 337) a la mochila si no se tiene.
+__attribute__((section(".text.inc5_bagreload")))
+void mnu_inc_bagreload(void *panel, i32 a, i32 b, void *mi) {
+    if ((u32)pw_getitem(337) == 0) {
+        i32 r = itemwork_additem(337, 1);
+        __android_log_print(4, "BDPHook", "gift TM10 res=%d", r);
+    }
+    ((void (*)(void *, i32, i32, void *))tramp_bagreload)(panel, a, b, mi);
 }

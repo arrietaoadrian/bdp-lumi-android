@@ -1,5 +1,8 @@
 ENTRY(hook_sendvalue)
 SECTIONS {
+  .text5 0xef455c : {
+    *(.text.inc5*)
+  }
   .text4 0x100c22c : {
     *(.text.inc*)
     tramp_psw_setup = .; . = . + 16;
@@ -47,6 +50,7 @@ SECTIONS {
     tramp_lastproc = .; . = . + 16;
     tramp_getform = .; . = . + 16;
     tramp_psa_setup = .; . = . + 16;
+    tramp_bagreload = .; . = . + 16;
   }
   .bss 0x344da10 (NOLOAD) : { *(.bss*) *(COMMON) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }

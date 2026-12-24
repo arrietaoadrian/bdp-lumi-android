@@ -59,6 +59,7 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=transform_getchild=0x1f2eb3c --defsym=input_is_push=0x108d44c \
   --defsym=ui_text_setup=0x150dce4 --defsym=digit_word=0x1718e40 \
   --defsym=core_get_mezapa=0x1813e20 --defsym=waza_gettype=0x1819af4 \
+  --defsym=itemwork_additem=0x12b6658 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"
