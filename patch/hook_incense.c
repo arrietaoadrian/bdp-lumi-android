@@ -645,3 +645,15 @@ void mnu_inc_setuptrainer(void *param, i32 arena, i32 attr, i32 weather, i32 rul
     ((void (*)(void *, i32, i32, i32, i32, i32, i32, i32))tramp_setuptrainer)(
         param, arena, attr, weather, rule, e0, e1, partner);
 }
+
+// Visible Shiny Eggs: huevo normal 20 / Manaphy 120; si es shiny 21 / 121.
+__attribute__((section(".text.inc5_uniqueid")))
+i32 mnu_inc_uniqueid(i32 mons, i32 form, i32 sex, i32 rareType, i32 isEgg) {
+    i32 rare = (rareType & 0xff) != 0;
+    if (isEgg) {
+        if (mons == 490) return rare ? 121 : 120;
+        return rare ? 21 : 20;
+    }
+    i32 id = mons * 10000 + form * 100 + (sex & 0xff) * 10;
+    return id | rare;
+}
