@@ -73,6 +73,10 @@ extern void core_change_formno(void *param, i32 form, void *mi);
 extern void flag_set(i32 flag, i32 val, void *mi);
 extern i32 section_getrule(void *section, void *mi);
 extern i32 section_getcompetitor(void *section, void *mi);
+extern void *mainmodule_getbvs(void *mm);
+extern i32 bvs_getturncount(void *bvs);
+extern void *leaven_coro(void *mm, void *mi);
+extern void evc_playerwork_setint(i32 work, i32 val);
 extern void *pw_getparty(void);
 extern i32 core_get_item(void *pk, void *mi);
 extern i32 core_get_monsno(void *pk, void *mi);
@@ -820,4 +824,16 @@ __attribute__((section(".text.inc5_surfend")))
 i32 mnu_inc_surfend(void *self, float x, float y) {
     if (pw_getzone() == 661) return 0;
     return ((i32 (*)(void *, float, float))tramp_surfend)(self, x, y);
+}
+
+// Turn Counter: al finalizar batalla guarda el numero de turnos en WK_LAST_BATTLE_TURN_COUNTER (449).
+__attribute__((section(".text.inc5_leaven")))
+void *mnu_inc_leaven(void *mainModule) {
+    if (mainModule) {
+        void *bvs = mainmodule_getbvs(mainModule);
+        i32 turns = bvs ? bvs_getturncount(bvs) : 0;
+        evc_playerwork_setint(449, turns);
+        __android_log_print(4, "BDPHook", "battle turns=%d", turns);
+    }
+    return leaven_coro(mainModule, 0);
 }

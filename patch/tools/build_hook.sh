@@ -68,6 +68,8 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=core_get_formno=0x180d5c0 --defsym=personal_getdata=0x1c11ab4 \
   --defsym=core_setitem=0x1811f28 --defsym=core_isegg=0x1811bdc \
   --defsym=core_gettokusei=0x18110b0 --defsym=party_getmember=0x1819b14 \
+  --defsym=mainmodule_getbvs=0x17aa478 --defsym=bvs_getturncount=0x103f3f0 \
+  --defsym=leaven_coro=0x17ab8e8 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"

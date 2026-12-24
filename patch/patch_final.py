@@ -89,6 +89,10 @@ print('patch ug_checkformno 0x140d138')
 assert d[0x10f622c:0x10f6230] == bytes.fromhex('953a00b9'), d[0x10f622c:0x10f6230].hex()
 d[0x10f622c:0x10f6230] = struct.pack('<I', enc_b(0x10f622c, sh['mnu_inc_ugstub']))
 print('patch ug_form_stub 0x10f622c ->', hex(sh['mnu_inc_ugstub']))
+# Turn counter: redirigir llamada a LeavenOnErrorCoroutine en BattleProc.FinalizeCoroutine
+assert struct.unpack_from('<I', d, 0x1037010)[0] == enc_bl(0x1037010, 0x17ab8e8)
+struct.pack_into('<I', d, 0x1037010, enc_bl(0x1037010, sh['mnu_inc_leaven']))
+print('patch turn_counter 0x1037010')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
