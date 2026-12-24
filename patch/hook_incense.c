@@ -806,3 +806,10 @@ i32 mnu_inc_bonk(void *self, float vx, float vy, float vz, void *after, void *no
     }
     return r;
 }
+
+// More Balls: los IDs 1..37 (38 bolas, incluidas las nuevas de Luminescent) no son "Strange Ball".
+__attribute__((section(".text.inc5_strangeball")))
+i32 mnu_inc_strangeball(i32 ballid) {
+    ballid &= 0xff;
+    return ballid == 0 || ballid >= 38;
+}
