@@ -51,7 +51,7 @@ Detalles importantes:
 - `AssetAssistant/BpdPkg.bin` **debe** ser `BpdPkg_mod.bin` (10 919 912 bytes); el original provoca `FileNotFound`.
 - `AssetAssistant/Dpr/shaders` **debe** ser el bundle híbrido `merged_shaders` (md5 `3dea553d1c71c7cfabe989f5543a2435`).
 - `AssetAssistant/Dpr/ev_script` **debe** ser `patch/data/ev_script` (md5 `8ce3e3fd66b96388e9ec18b5aae0cfc3`): sin este parche la enfermera del Centro Pokémon muestra el aviso de "instalación del mod" y el diálogo se queda bloqueado.
-- `AssetAssistant/Dpr/scriptableobjects/gamesettings` **debe** ser `patch/data/gamesettings` (md5 `41ef9d2f6232ef5e3a271347d8e11a0a`): con el `gamesettings` original del mod se activa la niebla azul de la arena `g001` durante el combate.
+- `AssetAssistant/Dpr/scriptableobjects/gamesettings` **debe** ser `patch/data/gamesettings` (md5 `b2b5cde78935867b5c45f9d203f30a1d`): con el `gamesettings` original del mod se activan las nieblas (velos azul/blanco/amarillo) de las arenas de combate en Android.
 - Los cinco bundles de `merged_ui/` deben tener target platform 13 (Android); si se regeneran mal, fallan con "build target 38".
 
 ## 4. Hacer copia de seguridad de la partida
