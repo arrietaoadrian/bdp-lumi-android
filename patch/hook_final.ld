@@ -39,6 +39,8 @@ SECTIONS {
     tramp_isusespray = .; . = . + 16;
     tramp_initspec = .; . = . + 16;
     tramp_collect = .; . = . + 16;
+    tramp_lastproc = .; . = . + 16;
+    tramp_getform = .; . = . + 16;
   }
   .bss 0x344da10 (NOLOAD) : { *(.bss*) *(COMMON) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }

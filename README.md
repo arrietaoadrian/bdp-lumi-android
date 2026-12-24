@@ -101,7 +101,7 @@ Los bundles UI fusionados llevan **target platform 13 (Android)** en el Serializ
 - Comandos `ev_script` de Luminescent portados al port Android (reseteador de Pokémon estáticos en la Liga, colisionadores del gimnasio de Ciudad Eterna, cambio de forma de Mewtwo, comprobación de instalación).
 - TMs y Everlasting Candy de uso infinito (no se consumen al usarlos) y captura sin penalización por nivel del Pokémon salvaje.
 - Menú contextual del equipo (Cambiar Movimientos / Cambiar Nombre) y **Incienso** con selección de flor y encuentros regionales (slots duales GBA en hierba/agua).
-- **Repel Infinito** (objeto clave con mensajes `SS_bag_371/372` y atajo de campo), **shiny 1/512** (8 tiradas por Pokémon generado) y **Relearn TMs** (los movimientos de las MT de la maleta aparecen en el recordador).
+- **Repel Infinito** (objeto clave con mensajes `SS_bag_371/372` y atajo de campo), **shiny 1/512** (8 tiradas por Pokémon generado) **Relearn TMs** (los movimientos de las MT de la maleta aparecen en el recordador) y **formas regionales** en encuentros de Incienso.
 
 ---
 

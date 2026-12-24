@@ -15,6 +15,8 @@ extern char tramp_canspray[] __asm__("tramp_canspray");
 extern char tramp_isusespray[] __asm__("tramp_isusespray");
 extern char tramp_initspec[] __asm__("tramp_initspec");
 extern char tramp_collect[] __asm__("tramp_collect");
+extern char tramp_lastproc[] __asm__("tramp_lastproc");
+extern char tramp_getform[] __asm__("tramp_getform");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -328,3 +330,50 @@ void *mnu_inc_collect(void *core) {
     return hs;
 }
 
+
+// Formas regionales en encuentros: procesa monsNo empaquetado (species | form<<16)
+// en EncountResult.Enemy y reparte la forma en karanaForm (baja) / alta para dobles.
+__attribute__((section(".text.inc_lastproc")))
+void mnu_inc_lastproc(void **res, void *spa) {
+    ((void (*)(void **, void *))tramp_lastproc)(res, spa);
+    if (!res) return;
+    void *e = *res;
+    if (!e) return;
+    void *enemy = *(void **)((char *)e + 0x18);
+    if (!enemy) return;
+    i32 n = *(i32 *)((char *)enemy + 0x18);
+    i32 *items = (i32 *)((char *)enemy + 0x20);
+    void *fp = spa ? *(void **)((char *)spa + 0x18) : 0;
+    i32 fp0 = fp ? *(i32 *)((char *)fp + 0x20) : 0;
+    for (i32 i = 0; i < n && i < 2; i++) {
+        i32 full = items[i];
+        i32 species = full & 0xffff;
+        i32 form = (full >> 16) & 0xffff;
+        if (species == 422 || species == 423) form = fp0 != 0;
+        if (i == 0) {
+            *(i32 *)((char *)e + 0x50) = form;
+            items[0] = species;
+        } else {
+            i32 cur = *(i32 *)((char *)e + 0x50);
+            *(i32 *)((char *)e + 0x50) = (cur & 0xffff) | (form << 16);
+            items[1] = species;
+        }
+        if (species == 201 && spa) {
+            *(i32 *)((char *)e + 0x54) = *(i32 *)((char *)spa + 0x20);
+        }
+    }
+}
+
+__attribute__((section(".text.inc_getform")))
+i32 mnu_inc_getform(void *self, i32 mons, i32 karana, i32 anno) {
+    if (mons == 422 || mons == 423) return karana != 0;
+    if (mons == 201) return ((i32 (*)(void *, i32, i32, i32))tramp_getform)(self, mons, karana, anno);
+    return karana & 0xffff;
+}
+
+__attribute__((section(".text.inc_getformhi")))
+i32 mnu_inc_getform_hi(void *self, i32 mons, i32 karana, i32 anno) {
+    if (mons == 422 || mons == 423) return karana != 0;
+    if (mons == 201) return ((i32 (*)(void *, i32, i32, i32))tramp_getform)(self, mons, karana, anno);
+    return (karana >> 16) & 0xffff;
+}
