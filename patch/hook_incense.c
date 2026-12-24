@@ -22,6 +22,7 @@ extern char tramp_psw_setup[] __asm__("tramp_psw_setup");
 extern char tramp_wm_setup[] __asm__("tramp_wm_setup");
 extern char tramp_box_setup[] __asm__("tramp_box_setup");
 extern char tramp_bagreload[] __asm__("tramp_bagreload");
+extern char tramp_prepara[] __asm__("tramp_prepara");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -59,6 +60,8 @@ extern i32 core_get_mezapa(void *pk, void *mi);
 extern i32 waza_gettype(i32 id, void *mi);
 extern i32 itemwork_additem(i32 itemno, i32 num);
 extern i32 random_range(i32 min, i32 max);
+extern void *comp_get_transform(void *comp, void *mi);
+extern void transform_setsibling(void *tr, i32 idx, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -614,4 +617,20 @@ i32 mnu_inc_pickup(i32 level) {
         if (roll <= acc) return *(unsigned short *)((char *)sh + 0x10);
     }
     return 0;
+}
+
+// Battle Revolver (Luminescent): al moverse por el menu de accion en combate
+// rota el orden visual de los botones.
+__attribute__((section(".text.inc5_prepara")))
+void mnu_inc_prepara(void *self, i32 forward) {
+    ((void (*)(void *, i32))tramp_prepara)(self, forward);
+    if (!self) return;
+    void *tr = comp_get_transform(self, 0);
+    if (!tr) return;
+    void *c0 = transform_getchild(tr, 0, 0);
+    if (!c0) return;
+    void *top = transform_getchild(c0, 0, 0);
+    void *bottom = transform_getchild(c0, 3, 0);
+    if (forward) { if (top) transform_setsibling(top, 3, 0); }
+    else { if (bottom) transform_setsibling(bottom, 0, 0); }
 }
