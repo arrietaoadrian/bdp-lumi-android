@@ -61,7 +61,7 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=core_get_mezapa=0x1813e20 --defsym=waza_gettype=0x1819af4 \
   --defsym=itemwork_additem=0x12b6658 --defsym=random_range=0x1eb2ff0 \
   --defsym=comp_get_transform=0x1e7c9e0 --defsym=transform_setsibling=0x1f2e7ac \
-  --defsym=core_change_formno=0x1812ac4 \
+  --defsym=core_change_formno=0x1812ac4 --defsym=ug_target=0x10f6230 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"

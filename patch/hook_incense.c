@@ -680,8 +680,8 @@ __asm__(
     "  str w8, [x20, #0x38]\n"
     "  lsr w8, w21, #16\n"
     "  strh w8, [x20, #0x3c]\n"
-    "  movz x16, #0x6230\n"
-    "  movk x16, #0x10f, lsl #16\n"
+    "  adrp x16, ug_target\n"
+    "  add x16, x16, #:lo12:ug_target\n"
     "  br x16\n"
 );
 
