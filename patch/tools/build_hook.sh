@@ -48,6 +48,9 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=msgwin_close=0x1282a84 --defsym=bag_reload=0x129ecd8 \
   --defsym=bag_setactive=0x129e524 --defsym=str_alloc=0x1d6a6c4 \
   --defsym=pw_setbool=0x1574aac --defsym=evc_jumplabel=0xea1624 \
+  --defsym=pmluse_get_instance=0x1c1118c --defsym=pw_getitem=0x157562c \
+  --defsym=core_checkwaza=0x180f7c0 --defsym=core_havewaza=0x180efb0 \
+  --defsym=hashset_add=0x1f9eec8 \
   -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"

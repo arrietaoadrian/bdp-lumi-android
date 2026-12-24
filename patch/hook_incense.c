@@ -14,6 +14,7 @@ extern char tramp_usefield[] __asm__("tramp_usefield");
 extern char tramp_canspray[] __asm__("tramp_canspray");
 extern char tramp_isusespray[] __asm__("tramp_isusespray");
 extern char tramp_initspec[] __asm__("tramp_initspec");
+extern char tramp_collect[] __asm__("tramp_collect");
 
 extern void *il2cpp_object_new(void *klass);
 extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
@@ -27,6 +28,11 @@ extern i32 iteminfo_get_id(void *item, void *mi);
 extern i32 pw_getbool(i32 flag);
 extern void pw_setbool(i32 flag, i32 val);
 extern void evc_jumplabel(void *evdm, void *label, void *cb);
+extern void *pmluse_get_instance(void);
+extern unsigned long long pw_getitem(i32 itemno);
+extern i32 core_checkwaza(void *core, i32 machineNo);
+extern i32 core_havewaza(void *core, i32 wazaNo);
+extern void hashset_add(void *hs, i32 value, void *mi);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
 extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
@@ -288,4 +294,35 @@ __attribute__((section(".text.inc_initspec")))
 void mnu_inc_initspec(void *spec) {
     ((void (*)(void *))tramp_initspec)(spec);
     if (spec) *(unsigned char *)((char *)spec + 0x45) = 8;
+}
+
+// Relearn TMs (Luminescent): anade a CollectRemindableWaza los movimientos de
+// las MT que el jugador tiene en la maleta y el Pokemon puede aprender.
+__attribute__((section(".text.inc_collect")))
+void *mnu_inc_collect(void *core) {
+    void *hs = ((void *(*)(void *))tramp_collect)(core);
+    if (!hs || !core) return hs;
+    void *pml = pmluse_get_instance();
+    if (!pml) return hs;
+    void *it = *(void **)((char *)pml + 0x40);
+    if (!it) return hs;
+    void *arr = *(void **)((char *)it + 0x20);
+    if (!arr) return hs;
+    i32 n = *(i32 *)((char *)arr + 0x18);
+    void **items = (void **)((char *)arr + 0x20);
+    void *mi = inc_cell(0x2fdae88);
+    if (!mi) return hs;
+    for (i32 i = 0; i < n; i++) {
+        void *e = items[i];
+        if (!e) continue;
+        i32 itemNo = *(i32 *)((char *)e + 0x10);
+        i32 machineNo = *(i32 *)((char *)e + 0x14);
+        i32 wazaNo = *(i32 *)((char *)e + 0x18);
+        if (!itemNo || !wazaNo) continue;
+        if ((u32)pw_getitem(itemNo) == 0) continue;
+        if (!core_checkwaza(core, machineNo)) continue;
+        if (core_havewaza(core, wazaNo)) continue;
+        hashset_add(hs, wazaNo, mi);
+    }
+    return hs;
 }
