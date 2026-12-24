@@ -35,7 +35,7 @@ def enc_bl(pc,target):
     return 0x94000000|(delta&0x03ffffff)
 def branch16(pc,target): return struct.pack('<III',enc_adrp(16,pc,target),enc_add(16,16,target&0xfff),enc_br(16))
 d=bytearray(open(SRC,'rb').read()); sh=syms(HELF)
-for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.text5',0xef455c,0xfa4),('.text4',0x100c22c,0x100d220-0x100c22c),('.text3',0x1561d14,0x1562d09-0x1561d14),('.rodata',0x14ae250,0x14af245-0x14ae250),('.cave6',0xf39408,4084),('.cave7',0xf5ed34,4076),('.cave8',0xfdd20c,4076),('.cave9',0x101baa0,4084),('.cave10',0x10514c8,4084)]:
+for sname,vaddr,maxsize in [('.text',0x2339a34,0x233aa1a-0x2339a34),('.text2',0x12c28bc,0x12c38b1-0x12c28bc),('.text5',0xef455c,0xfa4),('.text4',0x100c22c,0x100d220-0x100c22c),('.text3',0x1561d14,0x1562d09-0x1561d14),('.rodata',0x14ae250,0x14af245-0x14ae250),('.cave6',0xf39408,4084),('.cave7',0xf5ed34,4076),('.cave8',0xfdd20c,4076),('.cave9',0x101baa0,4084),('.cave10',0x10514c8,4084),('.cave11',0x1088bd4,4084)]:
     data=read_sec(HELF,sname); assert len(data)<=maxsize,(sname,len(data),maxsize)
     print('copy',sname,len(data),hex(vaddr)); d[vaddr:vaddr+len(data)]=data
 tramps=[('tramp_sv',0x13a4f78),('tramp_sample',0x18ec934),('tramp_init',0x18eb584),('tramp_apply',0x14b82e4),('tramp_ui',0x16b8e24),('tramp_cmd',0xeb7d74),('tramp_subitem',0x12b670c),('tramp_ctxsel',0x118fa64),('tramp_namedone',0x11732a8),('tramp_b11',0x1229e3c),('tramp_setenc',0x117a2e4),('tramp_checkfield',0x11ae8ac),('tramp_usefield',0x11aee4c),('tramp_canspray',0x1100e50),('tramp_isusespray',0x12b7990),('tramp_initspec',0x1818ee0),('tramp_collect',0x18103dc),('tramp_lastproc',0x1178814),('tramp_getform',0x11ac818),('tramp_psa_setup',0x14e7d38),('tramp_psw_setup',0x1187148),('tramp_wm_setup',0x10a902c),('tramp_box_setup',0x1338840),('tramp_bagreload',0x129ecd8),('tramp_prepara',0x14b04fc),('tramp_setuptrainer',0xe9b3ac),('tramp_ugcreate',0x10f604c),('tramp_ugpokedata',0x140c460),('tramp_resetscript',0xf3aaa0),('tramp_escape',0x193bb08),('tramp_bonk',0x10c9e54),('tramp_surfend',0x10d54a0),('tramp_runaway',0xf4fee0),('tramp_pa_execute',0x1974154)]
@@ -102,7 +102,7 @@ struct.pack_into('<I', d, 0x13765f0, enc_bl(0x13765f0, sh['mnu_inc_setcommonpara
 print('patch contest_npc_forms')
 # Battle handlers: ampliar tabla Handler.Tokusei de 241 a 242 entradas y registrar Sharpness
 assert struct.unpack_from('<I', d, 0x113285c)[0] == 0x52801e21
-struct.pack_into('<I', d, 0x113285c, 0x52801e41)
+struct.pack_into('<I', d, 0x113285c, 0x52801ec1)
 assert struct.unpack_from('<I', d, 0x1132864)[0] == enc_bl(0x1132864, 0xd61a60)
 struct.pack_into('<I', d, 0x1132864, enc_bl(0x1132864, sh['mnu_inc_tokusei_newarray']))
 print('patch battle_handlers tokusei array + sharpness')

@@ -25,6 +25,7 @@ SECTIONS {
   .cave8 0xfdd20c : { *(.cave8) }
   .cave9 0x101baa0 : { *(.cave9) }
   .cave10 0x10514c8 : { *(.cave10) }
+  .cave11 0x1088bd4 : { *(.cave11) }
   .rodata 0x14ae250 : { *(.rodata*) }
   .text3 0x1561d14 : {
     mnu_cave_start = .;

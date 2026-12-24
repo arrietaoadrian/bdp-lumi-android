@@ -89,6 +89,7 @@ extern i32 core_gettokusei(void *pk, void *mi);
 extern void *party_getmember(void *party, i32 idx);
 extern i32 pw_getzone(void);
 extern void *gm_getfieldenc(i32 zoneId, void *mi);
+extern void mnu_inc_extra_abilities(void *arr);
 extern void setcommonparam(void *self, void *npc, void *entry);
 extern i32 btl_getvalue(void *bpp, i32 valueId, void *mi);
 extern i32 common_geteventvar(void **args, i32 label, void *mi);
@@ -958,17 +959,22 @@ static void inc_init_mi(void) {
 __attribute__((section(".text.inc5_battle")))
 void *mnu_inc_tokusei_newarray(void *klass, i32 size) {
     void *arr = codegen_array_new(klass, size);
+    if (!arr) return arr;
     inc_init_mi();
-    if (!arr || !g_mi_ok) return arr;
-    void *hgf_klass = inc_cell(0x2fc92a8);
-    if (!hgf_klass) return arr;
-    void *del = codegen_new(hgf_klass);
-    if (!del) return arr;
-    handlergetfunc_ctor(del, 0, g_mi_add);
-    __android_log_print(4, "BDPHook", "tokusei table hooked size=%d", size);
-    char *slot = (char *)arr + 0x20 + 241 * 16;
-    *(i32 *)slot = 292; // Sharpness
-    *(void **)(slot + 8) = del;
+    if (g_mi_ok) {
+        void *hgf_klass = inc_cell(0x2fc92a8);
+        if (hgf_klass) {
+            void *del = codegen_new(hgf_klass);
+            if (del) {
+                handlergetfunc_ctor(del, 0, g_mi_add);
+                __android_log_print(4, "BDPHook", "tokusei table hooked size=%d", size);
+                char *slot = (char *)arr + 0x20 + 241 * 16;
+                *(i32 *)slot = 292; // Sharpness
+                *(void **)(slot + 8) = del;
+            }
+        }
+    }
+    mnu_inc_extra_abilities(arr);
     return arr;
 }
 

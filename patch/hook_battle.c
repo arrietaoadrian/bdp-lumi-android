@@ -21,6 +21,9 @@ extern void eventhandler_ctor(void *self, void *target, void *method);
 extern void eventhandlertable_ctor(void *self, i32 eventId, void *handler);
 
 extern i32 common_geteventvar(void **args, i32 label, void *mi);
+extern i32 common_formchange(void **args, void **desc, void *mi);
+extern i32 common_guardwazasick(void **args, i32 pokeID, i32 sick, void *mi);
+extern i32 btl_getformno(void *bpp, void *mi);
 extern i32 common_rewriteeventvar(void **args, i32 label, i32 val, void *mi);
 extern void common_muleventvar(void **args, i32 label, i32 val, void *mi);
 extern i32 common_rewritefailcause(void **args, i32 val, void *mi);
@@ -136,6 +139,14 @@ extern void poketype_split(i32 pair, u8 *a, u8 *b, u8 *c);
 #define EV_CHECK_TAMETURN_FAIL 182
 #define EV_CHECK_WAZA_ROB 28
 #define EV_ADDSICK_CHECKFAIL 126
+#define EV_ADDSICK_FAILED 128
+#define EV_CHECK_INEMURI 14
+#define EV_MEMBER_IN_EVO 208
+#define EV_TURNCHECK_DONE 147
+#define EV_MEMBER_IN_COMP 111
+#define EV_CHANGE_TOKUSEI_AFTER 172
+#define EV_TOKUSEI_DISABLE 131
+#define EV_ACTPROC_END 2
 
 // EventVar labels
 #define L_POKEID 2
@@ -207,6 +218,7 @@ extern void poketype_split(i32 pair, u8 *a, u8 *b, u8 *c);
 #define C8 __attribute__((section(".cave8")))
 #define C9 __attribute__((section(".cave9")))
 #define C10 __attribute__((section(".cave10")))
+#define C11 __attribute__((section(".cave11")))
 
 static void *inc_cell(u64 vaddr) {
     u64 base;
@@ -392,9 +404,28 @@ static void h_snatch_uncat(void **args, u8 pokeID);
 static void h_wakeup_power(void **args, u8 pokeID);
 static void h_wakeup_dmg(void **args, u8 pokeID);
 
+static void h_ab_stance(void **args, u8 pokeID);
+static void h_ab_school_member(void **args, u8 pokeID);
+static void h_ab_school_turn(void **args, u8 pokeID);
+static void h_ab_shields_member(void **args, u8 pokeID);
+static void h_ab_shields_turn(void **args, u8 pokeID);
+static void h_ab_shields_sickcheck(void **args, u8 pokeID);
+static void h_ab_shields_sickfailed(void **args, u8 pokeID);
+static void h_ab_shields_inemuri(void **args, u8 pokeID);
+static void h_ab_zen_member(void **args, u8 pokeID);
+static void h_ab_zen_changeafter(void **args, u8 pokeID);
+static void h_ab_zen_disable(void **args, u8 pokeID);
+static void h_ab_zen_actproc(void **args, u8 pokeID);
+static void h_ab_zen_turn(void **args, u8 pokeID);
+static void *ab_add_stance(void);
+static void *ab_add_zen(void);
+static void *ab_add_shields(void);
+static void *ab_add_school(void);
+
 // ===== MethodInfo pool and Waza table builder =====
 static unsigned char g_tpl_add[0x60];
 static unsigned char g_tpl_h[0x60];
+static unsigned char g_tpl_ability_add[0x60];
 static i32 g_tpl_ok;
 static unsigned char g_mi_pool[128][0x60];
 static i32 g_mi_used;
@@ -405,11 +436,12 @@ C6 static void inc_init_templates(void) {
     void *kt = inc_cell(0x2f5e0c8);
     const void *m_add = kw ? il2cpp_class_get_method_from_name(kw, "ADD_KumoNoSu", 0) : 0;
     const void *m_h = kt ? il2cpp_class_get_method_from_name(kt, "handler_TetunoKobusi", 2) : 0;
-    if (!m_add || !m_h) {
+    const void *m_aa = kt ? il2cpp_class_get_method_from_name(kt, "ADD_HayateNoTsubasa", 1) : 0;
+    if (!m_add || !m_h || !m_aa) {
         __android_log_print(4, "BDPHook", "waza tpl missing %p %p", m_add, m_h);
         return;
     }
-    for (i32 i = 0; i < 0x60; i++) { g_tpl_add[i] = ((const u8 *)m_add)[i]; g_tpl_h[i] = ((const u8 *)m_h)[i]; }
+    for (i32 i = 0; i < 0x60; i++) { g_tpl_add[i] = ((const u8 *)m_add)[i]; g_tpl_h[i] = ((const u8 *)m_h)[i]; g_tpl_ability_add[i] = ((const u8 *)m_aa)[i]; }
     g_tpl_ok = 1;
 }
 
@@ -449,6 +481,19 @@ C6 static void *inc_cb_fn(i32 id) {
         case 46: return (void *)&h_snatch_rob; case 47: return (void *)&h_snatch_turnend;
         case 48: return (void *)&h_snatch_uncat; case 49: return (void *)&h_wakeup_power;
         case 50: return (void *)&h_wakeup_dmg;
+        case 51: return (void *)&h_ab_stance;
+        case 52: return (void *)&h_ab_school_member;
+        case 53: return (void *)&h_ab_school_turn;
+        case 54: return (void *)&h_ab_shields_member;
+        case 55: return (void *)&h_ab_shields_turn;
+        case 56: return (void *)&h_ab_shields_sickcheck;
+        case 57: return (void *)&h_ab_shields_sickfailed;
+        case 58: return (void *)&h_ab_shields_inemuri;
+        case 59: return (void *)&h_ab_zen_member;
+        case 60: return (void *)&h_ab_zen_changeafter;
+        case 61: return (void *)&h_ab_zen_disable;
+        case 62: return (void *)&h_ab_zen_actproc;
+        case 63: return (void *)&h_ab_zen_turn;
         default: return 0;
     }
 }
@@ -610,6 +655,10 @@ C6 static void *inc_get_table(i32 idx) {
         case 36: n = 2; SET_E(0, EV_WAZA_POWER, 44); SET_E(1, EV_DAMAGEPROC_END_HIT_REAL, 45); break;
         case 37: n = 3; SET_E(0, EV_CHECK_WAZA_ROB, 46); SET_E(1, EV_TURNCHECK_END, 47); SET_E(2, EV_UNCATEGORIZE_WAZA, 48); break;
         case 38: n = 2; SET_E(0, EV_WAZA_POWER, 49); SET_E(1, EV_DAMAGEPROC_END_HIT_REAL, 50); break;
+        case 39: n = 1; SET_E(0, EV_WAZA_CALL_DECIDE, 51); break;
+        case 40: n = 5; SET_E(0, EV_MEMBER_IN_COMP, 59); SET_E(1, EV_CHANGE_TOKUSEI_AFTER, 60); SET_E(2, EV_TOKUSEI_DISABLE, 61); SET_E(3, EV_ACTPROC_END, 62); SET_E(4, EV_TURNCHECK_DONE, 63); break;
+        case 41: n = 5; SET_E(0, EV_MEMBER_IN_EVO, 54); SET_E(1, EV_TURNCHECK_DONE, 55); SET_E(2, EV_ADDSICK_CHECKFAIL, 56); SET_E(3, EV_ADDSICK_FAILED, 57); SET_E(4, EV_CHECK_INEMURI, 58); break;
+        case 42: n = 2; SET_E(0, EV_MEMBER_IN_EVO, 52); SET_E(1, EV_TURNCHECK_DONE, 53); break;
         default: return 0;
     }
     void *t = inc_make_table_multi(n, ids, descs);
@@ -1312,3 +1361,193 @@ __asm__(
 "  bl setconstvalue\n"
 "  b wa_ret\n"
 );
+
+// ===== Remaining ability handlers (Stance Change, Zen Mode, Shields Down, Schooling) =====
+C11 static void inc_formchange(void **args, u8 pokeID, u8 nextForm, i32 persist, i32 displayAbility, i32 anim, i32 strType, i32 strID) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!bpp) return;
+    if ((btl_getformno(bpp, 0) & 0xff) == (i32)nextForm) return;
+    void *d = inc_new_desc(0x2f9b030, 0x1730330);
+    if (!d) return;
+    *(u8 *)((char *)d + 0x10) = pokeID;
+    *(u8 *)((char *)d + 0x11) = nextForm;
+    *(u8 *)((char *)d + 0x12) = (u8)persist;
+    *(u8 *)((char *)d + 0x14) = (u8)displayAbility;
+    *(u8 *)((char *)d + 0x15) = (u8)anim;
+    void *msg = *(void **)((char *)d + 0x18);
+    inc_str_setup(msg, strType, strID);
+    inc_str_addarg(msg, pokeID);
+    common_formchange(args, &d, 0);
+}
+
+C11 static void h_ab_stance(void **args, u8 pokeID) {
+    if (common_geteventvar(args, L_POKEID_ATK, 0) != (i32)pokeID) return;
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!bpp) return;
+    if ((btl_getmonsno(bpp, 0) & 0xffff) != 681) return;
+    i32 waza = common_geteventvar(args, L_WAZAID, 0);
+    i32 nextForm;
+    if (waza_isdamage(waza, 0)) nextForm = 1;
+    else if (waza == 588) nextForm = 0;
+    else return;
+    if ((btl_getformno(bpp, 0) & 0xff) != nextForm) {
+        i32 strID = nextForm == 0 ? 269 : 268;
+        inc_formchange(args, pokeID, (u8)nextForm, 0, 1, 1, 1, strID);
+    }
+}
+
+C11 static i32 ab_school_adjust(void **args, u8 pokeID, i32 display) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!bpp) return 0;
+    void *core = *(void **)((char *)bpp + 0x10);
+    i32 level = core ? *(u8 *)((char *)core + 0x2e) : 0;
+    i32 hp = btl_getvalue(bpp, 13, 0);
+    i32 quarter = calc_quotmaxhpzero(bpp, 4, 0, 0);
+    i32 nextForm = (level >= 20 && hp > quarter) ? 1 : 0;
+    if ((btl_getmonsno(bpp, 0) & 0xffff) != 746) return 0;
+    if (btl_hensincheck(bpp, 0)) return 0;
+    if ((btl_getformno(bpp, 0) & 0xff) == nextForm) return 0;
+    i32 strID = nextForm == 0 ? 1868 : 1864;
+    inc_formchange(args, pokeID, (u8)nextForm, 0, display, 1, 2, strID);
+    return 1;
+}
+C11 static void h_ab_school_member(void **args, u8 pokeID) {
+    if (common_geteventvar(args, L_POKEID, 0) != (i32)pokeID) return;
+    ab_school_adjust(args, pokeID, 1);
+}
+C11 static void h_ab_school_turn(void **args, u8 pokeID) { ab_school_adjust(args, pokeID, 1); }
+
+C11 static i32 ab_is_meteor_minior(void *bpp) {
+    if (!bpp) return 0;
+    if ((btl_getmonsno(bpp, 0) & 0xffff) != 774) return 0;
+    if (btl_hensincheck(bpp, 0)) return 0;
+    i32 form = btl_getformno(bpp, 0) & 0xff;
+    return form <= 6;
+}
+C11 static i32 ab_shields_adjust(void **args, u8 pokeID, i32 display) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!bpp) return 0;
+    i32 form = btl_getformno(bpp, 0) & 0xff;
+    i32 hp = btl_getvalue(bpp, 13, 0);
+    i32 half = calc_quotmaxhpzero(bpp, 2, 0, 0);
+    i32 isCore = hp <= half;
+    i32 nextForm = form;
+    if (form <= 13) {
+        i32 base = form % 7;
+        nextForm = isCore ? base + 7 : base;
+    }
+    if ((btl_getmonsno(bpp, 0) & 0xffff) != 774) return 0;
+    if (btl_hensincheck(bpp, 0)) return 0;
+    if (form == nextForm) return 0;
+    i32 strID = nextForm >= 7 ? 361 : 360;
+    inc_formchange(args, pokeID, (u8)nextForm, 0, display, 1, 1, strID);
+    return 1;
+}
+C11 static void h_ab_shields_member(void **args, u8 pokeID) {
+    if (common_geteventvar(args, L_POKEID, 0) != (i32)pokeID) return;
+    ab_shields_adjust(args, pokeID, 1);
+}
+C11 static void h_ab_shields_turn(void **args, u8 pokeID) { ab_shields_adjust(args, pokeID, 1); }
+C11 static void h_ab_shields_sickcheck(void **args, u8 pokeID) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!ab_is_meteor_minior(bpp)) return;
+    static const i32 sicks[6] = {1, 2, 3, 4, 5, 14};
+    for (i32 i = 0; i < 6; i++) {
+        i32 guarded = common_guardwazasick(args, pokeID, sicks[i], 0);
+        common_setworkvalue(args, 0, guarded ? 1 : 0, 0);
+        if (guarded) return;
+    }
+}
+C11 static void h_ab_shields_sickfailed(void **args, u8 pokeID) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!ab_is_meteor_minior(bpp)) return;
+    ((void (*)(void **, u8, void *))0x1114bec)(args, pokeID, 0);
+}
+C11 static void h_ab_shields_inemuri(void **args, u8 pokeID) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!ab_is_meteor_minior(bpp)) return;
+    ((void (*)(void **, u8, void *))0x1113b14)(args, pokeID, 0);
+}
+
+C11 static i32 ab_zen_next_form(void *bpp, i32 hpCheck) {
+    i32 form = btl_getformno(bpp, 0) & 0xff;
+    i32 hp = btl_getvalue(bpp, 13, 0);
+    i32 half = calc_quotmaxhpzero(bpp, 2, 0, 0);
+    i32 isZen = !hpCheck || (hp <= half);
+    if (form == 0 || form == 1) return isZen ? 1 : 0;
+    if (form == 2 || form == 3) return isZen ? 3 : 2;
+    return form;
+}
+C11 static i32 ab_zen_standard_form(void *bpp) {
+    i32 form = btl_getformno(bpp, 0) & 0xff;
+    if (form == 0 || form == 1) return 0;
+    if (form == 2 || form == 3) return 2;
+    return form;
+}
+C11 static i32 ab_zen_can_change(void *bpp, i32 nextForm) {
+    if ((btl_getmonsno(bpp, 0) & 0xffff) != 555) return 0;
+    if (btl_hensincheck(bpp, 0)) return 0;
+    return (btl_getformno(bpp, 0) & 0xff) != nextForm;
+}
+C11 static i32 ab_zen_adjust(void **args, u8 pokeID, i32 display, i32 hpCheck) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!bpp) return 0;
+    i32 nextForm = ab_zen_next_form(bpp, hpCheck);
+    if (!ab_zen_can_change(bpp, nextForm)) return 0;
+    i32 strID = (nextForm == 0 || nextForm == 2) ? 209 : 208;
+    inc_formchange(args, pokeID, (u8)nextForm, 0, display, 1, 1, strID);
+    return 1;
+}
+C11 static i32 ab_zen_disable(void **args, u8 pokeID) {
+    void *bpp = common_getpokeparam(args, pokeID, 0);
+    if (!bpp) return 0;
+    i32 nextForm = ab_zen_standard_form(bpp);
+    if (!ab_zen_can_change(bpp, nextForm)) return 0;
+    inc_formchange(args, pokeID, (u8)nextForm, 0, 0, 1, 1, 209);
+    return 1;
+}
+C11 static void h_ab_zen_member(void **args, u8 pokeID) {
+    if (ab_zen_adjust(args, pokeID, 1, 0)) common_setworkvalue(args, 0, 1, 0);
+}
+C11 static void h_ab_zen_changeafter(void **args, u8 pokeID) {
+    if (common_geteventvar(args, L_POKEID, 0) != (i32)pokeID) h_ab_zen_member(args, pokeID);
+}
+C11 static void h_ab_zen_disable(void **args, u8 pokeID) {
+    if (common_getworkvalue(args, 0, 0) == 0) return;
+    if (common_geteventvar(args, L_POKEID, 0) != (i32)pokeID) return;
+    ab_zen_disable(args, pokeID);
+}
+C11 static void h_ab_zen_actproc(void **args, u8 pokeID) {
+    if (common_getworkvalue(args, 0, 0) == 0) return;
+    ab_zen_adjust(args, pokeID, 1, 0);
+}
+C11 static void h_ab_zen_turn(void **args, u8 pokeID) {
+    if (common_getworkvalue(args, 0, 0) == 0) return;
+    ab_zen_adjust(args, pokeID, 1, 0);
+}
+
+C11 static void *ab_add_stance(void) { return inc_get_table(39); }
+C11 static void *ab_add_zen(void) { return inc_get_table(40); }
+C11 static void *ab_add_shields(void) { return inc_get_table(41); }
+C11 static void *ab_add_school(void) { return inc_get_table(42); }
+
+C11 void mnu_inc_extra_abilities(void *arr) {
+    if (!arr) return;
+    inc_init_templates();
+    if (!g_tpl_ok) return;
+    void *hgf_klass = inc_cell(0x2fc92a8);
+    if (!hgf_klass) return;
+    static const i32 abil_ids[4] = {176, 161, 197, 208};
+    void *add_fns[4] = { (void *)&ab_add_stance, (void *)&ab_add_zen, (void *)&ab_add_shields, (void *)&ab_add_school };
+    for (i32 i = 0; i < 4; i++) {
+        void *mi_add = inc_mi_make(g_tpl_ability_add, add_fns[i]);
+        if (!mi_add) continue;
+        void *del = codegen_new(hgf_klass);
+        if (!del) continue;
+        handlergetfunc_ctor(del, 0, mi_add);
+        char *slot = (char *)arr + 0x20 + (242 + i) * 16;
+        *(i32 *)slot = abil_ids[i];
+        *(void **)(slot + 8) = del;
+    }
+    __android_log_print(4, "BDPHook", "extra abilities hooked");
+}
