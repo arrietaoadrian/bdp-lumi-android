@@ -57,6 +57,10 @@ print('patch get_DoubleSlot 0x1570050 ->', hex(sh['mnu_inc_doubleslot']))
 assert d[0x17af9d8:0x17af9dc] == bytes.fromhex('080840f9'), d[0x17af9d8:0x17af9dc].hex()
 d[0x17af9d8:0x17af9e0] = struct.pack('<II', 0x52800000, 0xd65f03c0)  # mov w0, wzr ; ret
 print('patch catch_rate_fix 0x17af9d8')
+# Disabled Time Travel Penalty (Luminescent): SystemTimeWork.IsPenalty() siempre false
+assert d[0x1860a0c:0x1860a14] == bytes.fromhex('ff4302d1f33b00f9'), d[0x1860a0c:0x1860a14].hex()
+d[0x1860a0c:0x1860a14] = bytes.fromhex('00008052c0035fd6')
+print('patch time_travel_penalty 0x1860a0c')
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
