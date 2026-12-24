@@ -668,12 +668,22 @@ i32 mnu_inc_uniqueid(i32 mons, i32 form, i32 sex, i32 rareType, i32 isEgg) {
 // Formas en el Subterraneo: decodifica monsNo empaquetado (species | form<<16).
 __attribute__((section(".text.inc5_ugcreate")))
 void *mnu_inc_ug_create(void *self, i32 monsNo, i32 b) {
-    i32 species = monsNo & 0xffff;
-    i32 form = (monsNo >> 16) & 0xffff;
-    void *p = ((void *(*)(void *, i32, i32))tramp_ugcreate)(self, species, b);
-    if (p && form) core_change_formno(p, form, 0);
-    return p;
+    if (monsNo >> 16) __android_log_print(4, "BDPHook", "ug mons=%x", monsNo);
+    return ((void *(*)(void *, i32, i32))tramp_ugcreate)(self, monsNo, b);
 }
+
+__asm__(
+    ".section .text.inc5_ugstub,\"ax\"\n"
+    ".global mnu_inc_ugstub\n"
+    "mnu_inc_ugstub:\n"
+    "  and w8, w21, #0xffff\n"
+    "  str w8, [x20, #0x38]\n"
+    "  lsr w8, w21, #16\n"
+    "  strh w8, [x20, #0x3c]\n"
+    "  movz x16, #0x6230\n"
+    "  movk x16, #0x10f, lsl #16\n"
+    "  br x16\n"
+);
 
 __attribute__((section(".text.inc5_ugpokedata")))
 void *mnu_inc_ug_pokedata(i32 monsNo) {

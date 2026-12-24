@@ -84,6 +84,11 @@ print('patch hidden_power_ui 4 callsites')
 assert d[0x140d138:0x140d140] == bytes.fromhex('f70f1cf8f65701a9'), d[0x140d138:0x140d140].hex()
 d[0x140d138:0x140d140] = bytes.fromhex('20008052c0035fd6')
 print('patch ug_checkformno 0x140d138')
+# UG forms: en CreatePokemonParam_by_Tokusei, sustituir str w21,[x20,#0x38] por salto al stub
+# que guarda monsno (bajo 16) y formno (alto 16) en InitialSpec antes de crear el PokemonParam.
+assert d[0x10f622c:0x10f6230] == bytes.fromhex('953a00b9'), d[0x10f622c:0x10f6230].hex()
+d[0x10f622c:0x10f6230] = struct.pack('<I', enc_b(0x10f622c, sh['mnu_inc_ugstub']))
+print('patch ug_form_stub 0x10f622c ->', hex(sh['mnu_inc_ugstub']))
 bss_start=0x344da10; _,secs_h=elf_sections(HELF); bss_sec=[x for x in secs_h if x['name']=='.bss'][0]; assert bss_sec['addr']==bss_start; bss_size=bss_sec['size']
 phoff=struct.unpack_from('<Q',d,0x20)[0]; phentsize=struct.unpack_from('<H',d,0x36)[0]; phnum=struct.unpack_from('<H',d,0x38)[0]
 for i in range(phnum):
