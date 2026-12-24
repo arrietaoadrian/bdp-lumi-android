@@ -23,6 +23,8 @@ Repositorio con las modificaciones, parches y documentación para dejar funciona
 | `patch/hook_final.c` | Hook C que se inyecta en `libil2cpp.so`: vibración HID, light bar, detección de daño en combate y rumble de Rewired. |
 | `patch/hook_evcmd.c` | Hook C para `EvDataManager::RunEvCmd`: implementa los comandos `ev_script` propios de Luminescent que el `libil2cpp.so` Android no trae (opcodes 1237, 1239, 1240, 1241 y 1248). |
 | `patch/hook_items.c` | Hook C para `ItemWork::SubItem`: TMs y Everlasting Candy no se consumen al usarlos. |
+| `patch/hook_menu.c` | Menú contextual del equipo: Cambiar Movimientos (relearner) y Cambiar Nombre. |
+| `patch/hook_incense.c` | Incienso (menú de flores y slots duales GBA en encuentros), Repel Infinito (objeto + atajo de campo) y odds shiny 1/512 (8 tiradas). |
 | `patch/hook_final.ld` | Script de enlazado con las direcciones fijas del hook dentro de `libil2cpp.so`. |
 | `patch/patch_final.py` | Aplica `hook_final.elf` sobre `libil2cpp.so` → `libil2cpp_final.so`. |
 | `patch/ds4src/com/bpdpkg/Ds4Hid.java` | Helper Java embebido en `classes2.dex`: abre el perfil HID Host y construye/envía los reportes DS4 (motores + LED). |
@@ -98,6 +100,8 @@ Los bundles UI fusionados llevan **target platform 13 (Android)** en el Serializ
 - Pokébolas de la maleta corregidas (`ob1001_00/01`).
 - Comandos `ev_script` de Luminescent portados al port Android (reseteador de Pokémon estáticos en la Liga, colisionadores del gimnasio de Ciudad Eterna, cambio de forma de Mewtwo, comprobación de instalación).
 - TMs y Everlasting Candy de uso infinito (no se consumen al usarlos) y captura sin penalización por nivel del Pokémon salvaje.
+- Menú contextual del equipo (Cambiar Movimientos / Cambiar Nombre) y **Incienso** con selección de flor y encuentros regionales (slots duales GBA en hierba/agua).
+- **Repel Infinito** (objeto clave con mensajes `SS_bag_371/372` y atajo de campo) y **shiny 1/512** (8 tiradas por Pokémon generado).
 
 ---
 

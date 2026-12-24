@@ -1,5 +1,6 @@
 ENTRY(hook_sendvalue)
 SECTIONS {
+  .text4 0x100c22c : { *(.text.inc*) }
   .text2 0x12c28bc : { *(.cave2) }
   .rodata 0x14ae250 : { *(.rodata*) }
   .text3 0x1561d14 : {
@@ -30,6 +31,13 @@ SECTIONS {
     tramp_subitem = .; . = . + 16;
     tramp_ctxsel = .; . = . + 16;
     tramp_namedone = .; . = . + 16;
+    tramp_b11 = .; . = . + 16;
+    tramp_setenc = .; . = . + 16;
+    tramp_checkfield = .; . = . + 16;
+    tramp_usefield = .; . = . + 16;
+    tramp_canspray = .; . = . + 16;
+    tramp_isusespray = .; . = . + 16;
+    tramp_initspec = .; . = . + 16;
   }
   .bss 0x344da10 (NOLOAD) : { *(.bss*) *(COMMON) }
   /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }

@@ -1,0 +1,291 @@
+// Incienso (Luminescent): menu en la maleta (IDs 114..120) y slots duales
+// GBA para encuentros (get_DoubleSlot + sustitucion del slot de agua).
+
+typedef int i32;
+typedef unsigned int u32;
+typedef unsigned long long u64;
+
+extern int __android_log_print(int prio, const char *tag, const char *fmt, ...);
+extern char mnu_cave_start[];
+extern char tramp_b11[] __asm__("tramp_b11");
+extern char tramp_setenc[] __asm__("tramp_setenc");
+extern char tramp_checkfield[] __asm__("tramp_checkfield");
+extern char tramp_usefield[] __asm__("tramp_usefield");
+extern char tramp_canspray[] __asm__("tramp_canspray");
+extern char tramp_isusespray[] __asm__("tramp_isusespray");
+extern char tramp_initspec[] __asm__("tramp_initspec");
+
+extern void *il2cpp_object_new(void *klass);
+extern void *il2cpp_class_get_method_from_name(void *klass, const char *name, int argc);
+extern void action_ctor(void *act, void *target, void *mi);
+extern void *evc_evdm_inst(void);
+extern i32 evc_playerwork_getint(i32 work);
+extern void evc_playerwork_setint(i32 work, i32 val);
+
+// Simbolos nuevos (defsym en build_hook.sh)
+extern i32 iteminfo_get_id(void *item, void *mi);
+extern i32 pw_getbool(i32 flag);
+extern void pw_setbool(i32 flag, i32 val);
+extern void evc_jumplabel(void *evdm, void *label, void *cb);
+extern i32 pw_getzone(void);
+extern void *gm_getfieldenc(i32 zoneId, void *mi);
+extern void uibag_openctx(void *uiBag, void *ids, void *onSel, void *onClosed,
+                          float px, float py, float x, float y, float z,
+                          i32 w4, i32 w5);
+extern void msgwin_open(void *ctrl, i32 msgType, void *label, i32 isWait,
+                        i32 isBatch, void *onFinished, void *onClose, void *mi);
+extern void msgwin_close(void *ctrl, void *mi);
+extern void bag_reload(void *panel, i32 a, i32 b, void *mi);
+extern void bag_setactive(void *panel, i32 on, void *mi);
+extern void *str_alloc(i32 len, void *mi);
+
+#define LINKED_CAVE_START 0x1561d14UL
+#define WK_INCENSE_SLOT 495
+#define ITEM_INCENSE_BURNER 1833
+#define ITEM_INFINITE_REPEL 1835
+#define FLAG_INFINITE_REPEL 2195
+#define ACTION_CLASS_SLOT 0x2fc74f8UL
+#define ACTION_CTX_CLASS_SLOT 0x2f90590UL
+
+static void *inc_cell(u64 vaddr) {
+    u64 base;
+    __asm__ volatile(
+        "adrp %0, mnu_cave_start\n"
+        "add %0, %0, #:lo12:mnu_cave_start\n"
+        : "=r"(base));
+    base -= LINKED_CAVE_START;
+    void **cell = *(void ***)(base + vaddr);
+    return cell ? *cell : 0;
+}
+
+struct inc_ids {
+    void *klass;
+    void *monitor;
+    void *bounds;
+    i32 maxlen;
+    i32 pad;
+    i32 ids[8];
+};
+
+static struct inc_ids g_ids;
+static u64 g_mi_sel[10];
+static u64 g_mi_close[10];
+static int g_mi_ready;
+
+static void *inc_str(const char *s, i32 n) {
+    void *str = str_alloc(n, 0);
+    if (!str) return 0;
+    char *dst = (char *)str + 0x14;
+    for (i32 i = 0; i < n; i++) ((unsigned short *)dst)[i] = (unsigned char)s[i];
+    return str;
+}
+
+static void inc_build_mi(void) {
+    if (g_mi_ready) return;
+    void *evdm = evc_evdm_inst();
+    if (!evdm) return;
+    void *tmpl = il2cpp_class_get_method_from_name(*(void **)evdm,
+                                                   "<EvCmdCallWazaOmoidashiUi>b__1552_0", 2);
+    if (!tmpl) {
+        __android_log_print(4, "BDPHook", "incense: template mi not found");
+        return;
+    }
+    for (int i = 0; i < 10; i++) {
+        g_mi_sel[i] = ((u64 *)tmpl)[i];
+        g_mi_close[i] = ((u64 *)tmpl)[i];
+    }
+    u64 cb;
+    __asm__ volatile("adrp %0, mnu_inc_sel_cb\nadd %0, %0, #:lo12:mnu_inc_sel_cb" : "=r"(cb));
+    g_mi_sel[0] = cb;
+    __asm__ volatile("adrp %0, mnu_inc_close_cb\nadd %0, %0, #:lo12:mnu_inc_close_cb" : "=r"(cb));
+    g_mi_close[0] = cb;
+    g_mi_ready = 1;
+}
+
+static void *inc_action(u64 classSlot, void *target, void *mi) {
+    void *klass = inc_cell(classSlot);
+    if (!klass) return 0;
+    void *obj = il2cpp_object_new(klass);
+    if (!obj) return 0;
+    action_ctor(obj, target, mi);
+    return obj;
+}
+
+__attribute__((section(".text.inc_open")))
+static void mnu_inc_open(void *uiBag, void *ctrl) {
+    i32 slot = evc_playerwork_getint(WK_INCENSE_SLOT);
+    i32 n = 0;
+    if (slot != 0) g_ids.ids[n++] = 114;
+    for (i32 i = 1; i <= 5; i++) {
+        if (i == slot || !pw_getbool(2560 + i)) continue;
+        g_ids.ids[n++] = 114 + i;
+    }
+    g_ids.ids[n++] = 120;
+    g_ids.maxlen = n;
+    void *onSel = inc_action(ACTION_CTX_CLASS_SLOT, uiBag, g_mi_sel);
+    if (!onSel) {
+        __android_log_print(4, "BDPHook", "incense: no onSel action");
+        return;
+    }
+    uibag_openctx(uiBag, &g_ids, onSel, 0,
+                  0.5f, 0.5f, 1040.0f, 360.0f, 0.0f, 0, 0);
+    void *s368 = inc_str("SS_bag_368", 10);
+    msgwin_open(ctrl, 0, s368, 0, 1, 0, 0, 0);
+    __android_log_print(4, "BDPHook", "incense: menu slot=%d n=%d", slot, n);
+}
+
+__attribute__((section(".text.inc_repel")))
+static void mnu_inc_repel(void *uiBag, void *ctrl) {
+    i32 on = pw_getbool(FLAG_INFINITE_REPEL) ? 0 : 1;
+    pw_setbool(FLAG_INFINITE_REPEL, on);
+    void *label = inc_str(on ? "SS_bag_371" : "SS_bag_372", 10);
+    void *act = inc_action(ACTION_CLASS_SLOT, uiBag, g_mi_close);
+    if (label && act) msgwin_open(ctrl, 0, label, 1, 0, 0, act, 0);
+    __android_log_print(4, "BDPHook", "repel: toggle %d", on);
+}
+
+__attribute__((section(".text.inc_sel_cb")))
+void mnu_inc_sel_cb(void *uiBag, i32 menuId, void *mi) {
+    (void)mi;
+    void *ctrl = *(void **)((char *)uiBag + 0xd0);
+    if (!ctrl) return;
+    msgwin_close(ctrl, 0);
+    void *label = 0;
+    if (menuId == 114) {
+        evc_playerwork_setint(WK_INCENSE_SLOT, 0);
+        label = inc_str("SS_bag_369", 10);
+    } else if (menuId >= 115 && menuId <= 119) {
+        evc_playerwork_setint(WK_INCENSE_SLOT, menuId - 114);
+        label = inc_str("SS_bag_370", 10);
+    } else {
+        __android_log_print(4, "BDPHook", "incense: cancel %d", menuId);
+        return;
+    }
+    if (!label || !g_mi_ready) return;
+    void *act = inc_action(ACTION_CLASS_SLOT, uiBag, g_mi_close);
+    if (!act) return;
+    msgwin_open(ctrl, 0, label, 1, 0, 0, act, 0);
+    __android_log_print(4, "BDPHook", "incense: selected %d", menuId);
+}
+
+__attribute__((section(".text.inc_close_cb")))
+void mnu_inc_close_cb(void *uiBag, void *mi) {
+    (void)mi;
+    void *panel = *(void **)((char *)uiBag + 0x70);
+    if (!panel) return;
+    bag_reload(panel, 0, 0, 0);
+    bag_setactive(panel, 1, 0);
+}
+
+__attribute__((section(".text.inc_b11")))
+void mnu_inc_b11(void *dc, void *mi) {
+    void *locals1 = dc ? *(void **)((char *)dc + 0x18) : 0;
+    void *item = locals1 ? *(void **)((char *)locals1 + 0x18) : 0;
+    void *uiBag = locals1 ? *(void **)((char *)locals1 + 0x10) : 0;
+    if (item && uiBag) {
+        i32 id = iteminfo_get_id(item, 0) & 0xffff;
+        if (id == ITEM_INCENSE_BURNER || id == ITEM_INFINITE_REPEL) {
+            void *ctrl = *(void **)((char *)uiBag + 0xd0);
+            if (ctrl) {
+                inc_build_mi();
+                if (g_mi_ready) {
+                    if (id == ITEM_INCENSE_BURNER) mnu_inc_open(uiBag, ctrl);
+                    else mnu_inc_repel(uiBag, ctrl);
+                    return;
+                }
+            }
+        }
+    }
+    ((void (*)(void *, void *))tramp_b11)(dc, mi);
+}
+
+// get_DoubleSlot(): devuelve WK_INCENSE_SLOT (1..5) para que el codigo base
+// de encuentros aplique los slots GBA (gbaRuby..gbaLeaf).
+__attribute__((section(".text.inc_doubleslot")))
+i32 mnu_inc_doubleslot(void *mi) {
+    (void)mi;
+    return evc_playerwork_getint(WK_INCENSE_SLOT);
+}
+
+struct inc_ml { i32 mons; i32 lo; i32 hi; };
+struct inc_fake {
+    void *klass;
+    void *monitor;
+    void *bounds;
+    i32 maxlen;
+    i32 pad;
+    struct inc_ml it[24];
+};
+
+// SetEncountData: para encuentros de agua (location==1) sustituye el slot 4
+// por gbaDualSlot[2] del incienso activo (SetWaterGBASlots de exlaunch).
+__attribute__((section(".text.inc_setenc")))
+i32 mnu_inc_setenc(void *first, i32 rod, void *spa, void *inData,
+                   i32 loc, i32 inTarget, void *out) {
+    if (loc == 1 && inData) {
+        i32 slot = evc_playerwork_getint(WK_INCENSE_SLOT);
+        if (slot >= 1 && slot <= 5) {
+            i32 max = *(i32 *)((char *)inData + 0x18);
+            if (max > 4 && max <= 24) {
+                void *fe = gm_getfieldenc(pw_getzone(), 0);
+                if (fe) {
+                    void *gba = *(void **)((char *)fe + 0x50 + slot * 8);
+                    if (gba && *(i32 *)((char *)gba + 0x18) > 2) {
+                        struct inc_fake tmp;
+                        tmp.klass = 0; tmp.monitor = 0; tmp.bounds = 0;
+                        tmp.maxlen = max; tmp.pad = 0;
+                        struct inc_ml *src = (struct inc_ml *)((char *)inData + 0x20);
+                        struct inc_ml *dst = (struct inc_ml *)((char *)gba + 0x20);
+                        for (i32 i = 0; i < max; i++) tmp.it[i] = src[i];
+                        tmp.it[4] = dst[2];
+                        return ((i32 (*)(void *, i32, void *, void *, i32, i32, void *))tramp_setenc)(
+                            first, rod, spa, &tmp, loc, inTarget, out);
+                    }
+                }
+            }
+        }
+    }
+    return ((i32 (*)(void *, i32, void *, void *, i32, i32, void *))tramp_setenc)(
+        first, rod, spa, inData, loc, inTarget, out);
+}
+
+__attribute__((section(".text.inc_checkfield")))
+i32 mnu_inc_checkfield(void *self, i32 itemno) {
+    if ((itemno & 0xffff) == ITEM_INFINITE_REPEL) return 1;
+    return ((i32 (*)(void *, i32))tramp_checkfield)(self, itemno);
+}
+
+__attribute__((section(".text.inc_usefield")))
+void mnu_inc_usefield(void *self, i32 itemno) {
+    if ((itemno & 0xffff) == ITEM_INFINITE_REPEL) {
+        i32 on = pw_getbool(FLAG_INFINITE_REPEL) ? 0 : 1;
+        pw_setbool(FLAG_INFINITE_REPEL, on);
+        void *evdm = evc_evdm_inst();
+        if (evdm) {
+            void *label = inc_str("ev_keyitem_infiniterepel", 24);
+            if (label) evc_jumplabel(evdm, label, 0);
+        }
+        return;
+    }
+    ((void (*)(void *, i32))tramp_usefield)(self, itemno);
+}
+
+__attribute__((section(".text.inc_canspray")))
+i32 mnu_inc_canspray(void) {
+    if (pw_getbool(FLAG_INFINITE_REPEL)) return 1;
+    return ((i32 (*)(void))tramp_canspray)();
+}
+
+__attribute__((section(".text.inc_isusespray")))
+i32 mnu_inc_isusespray(void *out) {
+    i32 r = ((i32 (*)(void *))tramp_isusespray)(out);
+    if (!r && pw_getbool(FLAG_INFINITE_REPEL)) return 1;
+    return r;
+}
+
+// Shiny Rates Luminescent: InitialSpec.rareTryCount = 8 (1/512) en vez de 1.
+__attribute__((section(".text.inc_initspec")))
+void mnu_inc_initspec(void *spec) {
+    ((void (*)(void *))tramp_initspec)(spec);
+    if (spec) *(unsigned char *)((char *)spec + 0x45) = 8;
+}

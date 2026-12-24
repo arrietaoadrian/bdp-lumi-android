@@ -16,6 +16,8 @@ $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-table
   -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_items.c" -o hook_items.o
 $CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
   -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_menu.c" -o hook_menu.o
+$CC -Oz -fPIC -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables \
+  -ffunction-sections -I/data/data/com.termux/files/usr/include -c "$PATCH/hook_incense.c" -o hook_incense.o
 
 $LD -T "$PATCH/hook_final.ld" \
   --defsym=clock_gettime=0xbdb9a0 --defsym=dlopen=0xbdba70 \
@@ -40,7 +42,13 @@ $LD -T "$PATCH/hook_final.ld" \
   --defsym=il2cpp_object_new=0xcead40 --defsym=il2cpp_class_get_method_from_name=0xcea468 \
   --defsym=evc_prefs_get=0x1a68850 --defsym=q_metadata_init=0xd61a50 \
   --defsym=evc_tmp_set_text=0x15e7fac \
-  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o
+  --defsym=iteminfo_get_id=0x142f930 --defsym=pw_getbool=0x156a28c \
+  --defsym=pw_getzone=0x156d290 --defsym=gm_getfieldenc=0x11de158 \
+  --defsym=uibag_openctx=0x12254cc --defsym=msgwin_open=0x12828fc \
+  --defsym=msgwin_close=0x1282a84 --defsym=bag_reload=0x129ecd8 \
+  --defsym=bag_setactive=0x129e524 --defsym=str_alloc=0x1d6a6c4 \
+  --defsym=pw_setbool=0x1574aac --defsym=evc_jumplabel=0xea1624 \
+  -o hook_final.elf hook_final.o hook_evcmd.o hook_items.o hook_menu.o hook_incense.o
 
 python3 "$PATCH/patch_final.py"
 echo "Listo: libil2cpp_final.so y hook_final.elf"
