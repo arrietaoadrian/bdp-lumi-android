@@ -570,6 +570,10 @@ void mnu_inc_bagreload(void *panel, i32 a, i32 b, void *mi) {
         i32 r = itemwork_additem(337, 1);
         __android_log_print(4, "BDPHook", "gift TM10 res=%d", r);
     }
+    if ((u32)pw_getitem(428) == 0) {
+        i32 r2 = itemwork_additem(428, 1);
+        __android_log_print(4, "BDPHook", "gift ExplorerKit res=%d", r2);
+    }
     ((void (*)(void *, i32, i32, void *))tramp_bagreload)(panel, a, b, mi);
 }
 
